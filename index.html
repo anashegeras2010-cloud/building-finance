@@ -268,7 +268,7 @@ function doLogin(e){
  render(); toast('تم تسجيل الدخول بنجاح');
 }
 function logout(){session=null;try{localStorage.removeItem('finance_session');}catch(e){}render();}
-function push(path,val){ if(dbRef) dbRef.child(path).set(val).catch(()=>toast('تعذر الحفظ، تحقق من الاتصال')); }
+function push(path,val){ if(!dbRef) return Promise.reject(new Error('offline')); return dbRef.child(path).set(val); }
 function previewPhoto(input,labelId){document.getElementById(labelId).textContent=input.files[0]?'✓ '+input.files[0].name:'';}
 function compressPhoto(file){return new Promise(res=>{if(!file)return res('');
  const img=new Image();const url=URL.createObjectURL(file);
@@ -280,30 +280,38 @@ function compressPhoto(file){return new Promise(res=>{if(!file)return res('');
 function viewPayPhoto(id){const e=(data.payments||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
 function viewPhoto(id){const e=(data.expenses||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
 async function addPayment(e){e.preventDefault();
- const photo=await compressPhoto(document.getElementById('payPhoto').files[0]);
+ const file=document.getElementById('payPhoto').files[0];
+ const photo=await compressPhoto(file);
+ if(file&&!photo){toast('تعذر قراءة صورة الإيصال، جرّب صورة أخرى');return;}
  const id='p'+Date.now();
- push('payments/'+id,{apt:Number(document.getElementById('payApt').value),amount:Number(document.getElementById('payAmount').value),date:document.getElementById('payDate').value,note:document.getElementById('payNote').value.trim(),photo});
- e.target.reset();document.getElementById('payPhotoName').textContent=''; initDates(); toast('تم تسجيل الدفعة ✓');}
+ try{ await push('payments/'+id,{apt:Number(document.getElementById('payApt').value),amount:Number(document.getElementById('payAmount').value),date:document.getElementById('payDate').value,note:document.getElementById('payNote').value.trim(),photo}); }
+ catch(err){toast('لم تُحفظ الدفعة، تحقق من الاتصال وحاول مرة أخرى');return;}
+ e.target.reset();document.getElementById('payPhotoName').textContent=''; initDates(); toast('تم تسجيل الدفعة وحفظ الإيصال ✓');}
 async function addExpense(e){e.preventDefault();
- const photo=await compressPhoto(document.getElementById('expPhoto').files[0]);
+ const file=document.getElementById('expPhoto').files[0];
+ const photo=await compressPhoto(file);
+ if(file&&!photo){toast('تعذر قراءة صورة الفاتورة، جرّب صورة أخرى');return;}
  const id='e'+Date.now();
- push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:Number(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim(),photo});
- e.target.reset();document.getElementById('expPhotoName').textContent=''; initDates(); toast('تم تسجيل المصروف ✓');}
-function addPlannedExpenses(){
+ try{ await push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:Number(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim(),photo}); }
+ catch(err){toast('لم يُحفظ المصروف، تحقق من الاتصال وحاول مرة أخرى');return;}
+ e.target.reset();document.getElementById('expPhotoName').textContent=''; initDates(); toast('تم تسجيل المصروف وحفظ الفاتورة ✓');}
+async function addPlannedExpenses(){
  if(!confirm('تسجيل المصروفات الشهرية المتوقعة كلها بتاريخ اليوم؟'))return;
  const t=new Date().toISOString().slice(0,10);
- PLANNED.forEach(([n,a],i)=>push('expenses/e'+Date.now()+'_'+i,{category:n,amount:a,date:t,note:'مصروف شهري'}));
+ try{ await Promise.all(PLANNED.map(([n,a],i)=>push('expenses/e'+Date.now()+'_'+i,{category:n,amount:a,date:t,note:'مصروف شهري'}))); }
+ catch(err){toast('تعذر حفظ مصروفات الشهر، تحقق من الاتصال');return;}
  toast('تم تسجيل مصروفات الشهر ✓');}
 function delEntry(kind,id){ if(confirm('حذف هذا السجل؟')&&dbRef) dbRef.child(kind+'/'+id).remove(); }
-function saveSettings(e){e.preventDefault();
- push('settings',{fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)});
+async function saveSettings(e){e.preventDefault();
+ try{ await push('settings',{fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)}); }
+ catch(err){toast('تعذر حفظ الإعدادات، تحقق من الاتصال');return;}
  toast('تم حفظ الإعدادات ✓');}
 function saveFees(){
  const fees={}; document.querySelectorAll('[data-fee-apt]').forEach(inp=>{if(inp.value!=='')fees[inp.dataset.feeApt]=Number(inp.value);});
- push('settings/fees',fees); toast('تم حفظ الرسوم الخاصة ✓');}
+ push('settings/fees',fees).then(()=>toast('تم حفظ الرسوم الخاصة ✓')).catch(()=>toast('تعذر الحفظ، تحقق من الاتصال'));}
 function saveNames(){
  const names={}; document.querySelectorAll('[data-name-apt]').forEach(inp=>{if(inp.value.trim())names[inp.dataset.nameApt]=inp.value.trim();});
- push('names',names); toast('تم حفظ الأسماء ✓');}
+ push('names',names).then(()=>toast('تم حفظ الأسماء ✓')).catch(()=>toast('تعذر الحفظ، تحقق من الاتصال'));}
 function initDates(){const t=new Date().toISOString().slice(0,10);
  ['payDate','expDate'].forEach(id=>{const el=document.getElementById(id); if(el&&!el.value)el.value=t;});}
 
