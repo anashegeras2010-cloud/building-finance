@@ -77,9 +77,6 @@
    <div id="aptList" class="space-y-2"></div>
   </div>
 
-  <div class="card p-4">
-   <h3 class="font-black mb-3">🧾 سجل دفعات الملاك وإيصالاتها</h3>
-   <div id="adminPayments" class="space-y-1 text-sm font-bold"></div>
   </div>
 
   <div class="card p-4">
@@ -213,18 +210,20 @@ function render(){
   document.getElementById('sumExpenses').textContent=fmt(totalExpenses());
   let debts=0; for(let i=1;i<=10;i++){const b=aptBalance(i); if(b<0) debts+=-b;}
   document.getElementById('sumDebts').textContent=fmt(debts);
-  const allPays=Object.entries(data.payments||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
-  document.getElementById('adminPayments').innerHTML=allPays.length?allPays.map(([pid,p])=>`
-   <div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2">
-    <span class="flex items-center gap-2">${p.photo?`<img src="${p.photo}" onclick="viewPayPhoto('${pid}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الإيصال">`:''}<span>شقة ${p.apt}${p.note?' — '+p.note:''} <span class="text-slate-400 text-xs">${p.date||''}</span></span></span>
-    <span class="text-emerald-700 font-black">${fmt(p.amount)} <button class="text-slate-400" onclick="delEntry('payments','${pid}')">✕</button></span>
-   </div>`).join(''):'<p class="text-slate-400">لا توجد دفعات مسجلة بعد.</p>';
   document.getElementById('aptList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>{
    const bal=aptBalance(n);
    const cls=bal<0?'border-red-200 bg-red-50':bal>0?'border-emerald-200 bg-emerald-50':'border-emerald-200 bg-white';
-   return `<div class="flex justify-between items-center border ${cls} rounded-2xl px-4 py-3">
-    <div><div class="font-black">${aptLabel(n)}</div><div class="text-xs text-slate-500 font-bold">دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))} — رسومه ${fmt(aptFee(n))}/شهر</div></div>
-    ${statusBadge(bal)}</div>`;}).join('');
+   const pays=Object.entries(data.payments||{}).filter(([,x])=>Number(x.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+   return `<div class="border ${cls} rounded-2xl px-4 py-3">
+    <div class="flex justify-between items-center cursor-pointer" onclick="document.getElementById('aptPays${n}').classList.toggle('hidden')">
+     <div><div class="font-black">${aptLabel(n)} <span class="text-slate-400 text-xs">▾ دفعاته وإيصالاته</span></div><div class="text-xs text-slate-500 font-bold">دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))} — رسومه ${fmt(aptFee(n))}/شهر</div></div>
+     ${statusBadge(bal)}</div>
+    <div id="aptPays${n}" class="hidden mt-3 space-y-1 text-sm font-bold">${pays.length?pays.map(([pid,x])=>`
+     <div class="flex justify-between items-center bg-white/70 rounded-xl px-3 py-2">
+      <span class="flex items-center gap-2">${x.photo?`<img src="${x.photo}" onclick="viewPayPhoto('${pid}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الإيصال">`:''}<span>${x.date||''}${x.note?' — '+x.note:''}</span></span>
+      <span class="text-emerald-700 font-black">${fmt(x.amount)} <button class="text-slate-400" onclick="delEntry('payments','${pid}')">✕</button></span>
+     </div>`).join(''):'<p class="text-slate-400 text-sm">لا توجد دفعات مسجلة لهذه الشقة بعد.</p>'}</div>
+   </div>`;}).join('');
   document.getElementById('setFee').value=data.settings.fee||'';
   document.getElementById('setStart').value=data.settings.startMonth||'';
   document.getElementById('setOpening').value=data.settings.opening||0;
@@ -284,34 +283,30 @@ async function addPayment(e){e.preventDefault();
  const photo=await compressPhoto(file);
  if(file&&!photo){toast('تعذر قراءة صورة الإيصال، جرّب صورة أخرى');return;}
  const id='p'+Date.now();
- try{ await push('payments/'+id,{apt:Number(document.getElementById('payApt').value),amount:Number(document.getElementById('payAmount').value),date:document.getElementById('payDate').value,note:document.getElementById('payNote').value.trim(),photo}); }
- catch(err){toast('لم تُحفظ الدفعة، تحقق من الاتصال وحاول مرة أخرى');return;}
- e.target.reset();document.getElementById('payPhotoName').textContent=''; initDates(); toast('تم تسجيل الدفعة وحفظ الإيصال ✓');}
+ try{ await push('payments/'+id,{apt:Number(document.getElementById('payApt').value),amount:Number(document.getElementById('payAmount').value),date:document.getElementById('payDate').value,note:document.getElementById('payNote').value.trim(),photo}); }catch(err){toast('لم تُحفظ الدفعة، تحقق من الاتصال وحاول مرة أخرى');return;}
+ e.target.reset();document.getElementById('payPhotoName').textContent=''; initDates(); toast('تم تسجيل الدفعة ✓');}
 async function addExpense(e){e.preventDefault();
  const file=document.getElementById('expPhoto').files[0];
  const photo=await compressPhoto(file);
  if(file&&!photo){toast('تعذر قراءة صورة الفاتورة، جرّب صورة أخرى');return;}
  const id='e'+Date.now();
- try{ await push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:Number(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim(),photo}); }
- catch(err){toast('لم يُحفظ المصروف، تحقق من الاتصال وحاول مرة أخرى');return;}
- e.target.reset();document.getElementById('expPhotoName').textContent=''; initDates(); toast('تم تسجيل المصروف وحفظ الفاتورة ✓');}
-async function addPlannedExpenses(){
+ try{ await push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:Number(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim(),photo}); }catch(err){toast('لم يُحفظ المصروف، تحقق من الاتصال وحاول مرة أخرى');return;}
+ e.target.reset();document.getElementById('expPhotoName').textContent=''; initDates(); toast('تم تسجيل المصروف ✓');}
+function addPlannedExpenses(){
  if(!confirm('تسجيل المصروفات الشهرية المتوقعة كلها بتاريخ اليوم؟'))return;
  const t=new Date().toISOString().slice(0,10);
- try{ await Promise.all(PLANNED.map(([n,a],i)=>push('expenses/e'+Date.now()+'_'+i,{category:n,amount:a,date:t,note:'مصروف شهري'}))); }
- catch(err){toast('تعذر حفظ مصروفات الشهر، تحقق من الاتصال');return;}
+ PLANNED.forEach(([n,a],i)=>push('expenses/e'+Date.now()+'_'+i,{category:n,amount:a,date:t,note:'مصروف شهري'}));
  toast('تم تسجيل مصروفات الشهر ✓');}
 function delEntry(kind,id){ if(confirm('حذف هذا السجل؟')&&dbRef) dbRef.child(kind+'/'+id).remove(); }
-async function saveSettings(e){e.preventDefault();
- try{ await push('settings',{fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)}); }
- catch(err){toast('تعذر حفظ الإعدادات، تحقق من الاتصال');return;}
+function saveSettings(e){e.preventDefault();
+ push('settings',{fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)});
  toast('تم حفظ الإعدادات ✓');}
 function saveFees(){
  const fees={}; document.querySelectorAll('[data-fee-apt]').forEach(inp=>{if(inp.value!=='')fees[inp.dataset.feeApt]=Number(inp.value);});
- push('settings/fees',fees).then(()=>toast('تم حفظ الرسوم الخاصة ✓')).catch(()=>toast('تعذر الحفظ، تحقق من الاتصال'));}
+ push('settings/fees',fees); toast('تم حفظ الرسوم الخاصة ✓');}
 function saveNames(){
  const names={}; document.querySelectorAll('[data-name-apt]').forEach(inp=>{if(inp.value.trim())names[inp.dataset.nameApt]=inp.value.trim();});
- push('names',names).then(()=>toast('تم حفظ الأسماء ✓')).catch(()=>toast('تعذر الحفظ، تحقق من الاتصال'));}
+ push('names',names); toast('تم حفظ الأسماء ✓');}
 function initDates(){const t=new Date().toISOString().slice(0,10);
  ['payDate','expDate'].forEach(id=>{const el=document.getElementById(id); if(el&&!el.value)el.value=t;});}
 
