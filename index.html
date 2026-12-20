@@ -74,7 +74,7 @@
 
   <div class="card p-4">
    <h3 class="font-black mb-3">حالة الشقق</h3>
-   <div id="aptList" class="space-y-2"></div>
+   <div id="aptList" class="grid grid-cols-2 gap-2"></div>
   </div>
 
   </div>
@@ -153,6 +153,13 @@
  <button id="logoutBtn" class="hidden btn w-full bg-white border border-slate-200" onclick="logout()">تسجيل الخروج</button>
 </main>
 
+<div id="aptModal" class="hidden fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)this.classList.add('hidden')">
+ <div class="bg-white rounded-3xl w-full max-w-md max-h-[85vh] overflow-auto p-5">
+  <div class="flex justify-between items-center mb-1"><h3 id="aptModalTitle" class="font-black text-lg"></h3><button class="text-slate-400 text-xl font-black" onclick="document.getElementById('aptModal').classList.add('hidden')">✕</button></div>
+  <div id="aptModalStatus" class="text-sm font-bold text-slate-500 mb-3"></div>
+  <div id="aptModalPays" class="space-y-1 text-sm font-bold"></div>
+ </div>
+</div>
 <div id="photoModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onclick="this.classList.add('hidden')"><img id="photoModalImg" class="max-w-full max-h-full rounded-2xl shadow-2xl"></div>
 <div id="toast" class="hidden fixed bottom-5 inset-x-4 z-50 text-center"><span id="toastText" class="inline-block bg-[#0f2a43] text-white font-black px-5 py-3 rounded-2xl shadow-xl"></span></div>
 
@@ -213,16 +220,11 @@ function render(){
   document.getElementById('aptList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>{
    const bal=aptBalance(n);
    const cls=bal<0?'border-red-200 bg-red-50':bal>0?'border-emerald-200 bg-emerald-50':'border-emerald-200 bg-white';
-   const pays=Object.entries(data.payments||{}).filter(([,x])=>Number(x.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
-   return `<div class="border ${cls} rounded-2xl px-4 py-3">
-    <div class="flex justify-between items-center cursor-pointer" onclick="document.getElementById('aptPays${n}').classList.toggle('hidden')">
-     <div><div class="font-black">${aptLabel(n)} <span class="text-slate-400 text-xs">▾ دفعاته وإيصالاته</span></div><div class="text-xs text-slate-500 font-bold">دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))} — رسومه ${fmt(aptFee(n))}/شهر</div></div>
-     ${statusBadge(bal)}</div>
-    <div id="aptPays${n}" class="hidden mt-3 space-y-1 text-sm font-bold">${pays.length?pays.map(([pid,x])=>`
-     <div class="flex justify-between items-center bg-white/70 rounded-xl px-3 py-2">
-      <span class="flex items-center gap-2">${x.photo?`<img src="${x.photo}" onclick="viewPayPhoto('${pid}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الإيصال">`:''}<span>${x.date||''}${x.note?' — '+x.note:''}</span></span>
-      <span class="text-emerald-700 font-black">${fmt(x.amount)} <button class="text-slate-400" onclick="delEntry('payments','${pid}')">✕</button></span>
-     </div>`).join(''):'<p class="text-slate-400 text-sm">لا توجد دفعات مسجلة لهذه الشقة بعد.</p>'}</div>
+   return `<div class="border ${cls} rounded-2xl px-3 py-3 text-center cursor-pointer active:scale-[.98] transition" onclick="openApt(${n})">
+    <div class="font-black">${aptLabel(n)}</div>
+    <div class="text-[11px] text-slate-500 font-bold mt-1">دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))}</div>
+    <div class="mt-2">${statusBadge(bal)}</div>
+    <div class="text-[11px] text-slate-400 font-bold mt-2">اضغط لعرض الدفعات والإيصالات ▾</div>
    </div>`;}).join('');
   document.getElementById('setFee').value=data.settings.fee||'';
   document.getElementById('setStart').value=data.settings.startMonth||'';
@@ -276,6 +278,17 @@ function compressPhoto(file){return new Promise(res=>{if(!file)return res('');
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
   res(c.toDataURL('image/jpeg',0.72));};
  img.onerror=()=>res('');img.src=url;});}
+function openApt(n){
+ const bal=aptBalance(n);
+ document.getElementById('aptModalTitle').textContent=aptLabel(n);
+ document.getElementById('aptModalStatus').innerHTML=`رسومه ${fmt(aptFee(n))}/شهر — دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))} &nbsp; ${statusBadge(bal)}`;
+ const pays=Object.entries(data.payments||{}).filter(([,x])=>Number(x.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+ document.getElementById('aptModalPays').innerHTML=pays.length?pays.map(([pid,x])=>`
+  <div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2">
+   <span class="flex items-center gap-2">${x.photo?`<img src="${x.photo}" onclick="viewPayPhoto('${pid}')" class="w-11 h-11 rounded-lg object-cover border cursor-pointer" title="عرض الإيصال">`:''}<span>${x.date||''}${x.note?' — '+x.note:''}</span></span>
+   <span class="text-emerald-700 font-black">${fmt(x.amount)} <button class="text-slate-400" onclick="delEntry('payments','${pid}');setTimeout(()=>openApt(${n}),400)">✕</button></span>
+  </div>`).join(''):'<p class="text-slate-400">لا توجد دفعات مسجلة لهذه الشقة بعد.</p>';
+ document.getElementById('aptModal').classList.remove('hidden');}
 function viewPayPhoto(id){const e=(data.payments||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
 function viewPhoto(id){const e=(data.expenses||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
 async function addPayment(e){e.preventDefault();
