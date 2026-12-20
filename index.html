@@ -142,7 +142,6 @@
  <section id="plannedCard" class="hidden card p-4">
   <h3 class="font-black mb-2">المصروفات الشهرية المتوقعة</h3>
   <div id="plannedList" class="space-y-1 text-sm font-bold"></div>
-  <button id="addPlannedBtn" class="hidden btn w-full bg-[#0f2a43] text-white mt-3" onclick="addPlannedExpenses()">تسجيل مصروفات هذا الشهر دفعة وحدة</button>
  </section>
 
  <!-- المصروفات للجميع بعد الدخول -->
@@ -200,7 +199,6 @@ function render(){
  document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
  document.getElementById('expensesCard').classList.toggle('hidden',!(logged&&session.role==='admin'));
  document.getElementById('plannedCard').classList.toggle('hidden',!logged);
- document.getElementById('addPlannedBtn').classList.toggle('hidden',!(logged&&session.role==='admin'));
  document.getElementById('plannedList').innerHTML=PLANNED.map(([n,a])=>`<div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${n}</span><span class="font-black">${fmt(a)}</span></div>`).join('')
   +`<div class="flex justify-between rounded-xl px-3 py-2 border border-amber-200 bg-amber-50"><span>الإجمالي الشهري</span><span class="font-black">${fmt(PLANNED.reduce((s,x)=>s+x[1],0))}</span></div>`;
  document.getElementById('adminPanel').classList.toggle('hidden',!(logged&&session.role==='admin'));
