@@ -334,7 +334,7 @@ function initDates(){const t=new Date().toISOString().slice(0,10);
  if(navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(a=>{if(a.length){document.getElementById('installBtn').style.display='none';try{localStorage.setItem('finance_installed','1');}catch(e){}}});
 })();
 </script>
-<button id="installBtn" style="display:block;position:fixed;bottom:18px;inset-inline:18px;z-index:60;padding:14px;border-radius:16px;background:#c9a227;color:#0f2a43;font-weight:900;font-family:Tajawal,sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.25)">📲 تثبيت تطبيق المالية على الجوال</button>
+<button id="installBtn" style="display:none;position:fixed;bottom:18px;inset-inline:18px;z-index:60;padding:14px;border-radius:16px;background:#c9a227;color:#0f2a43;font-weight:900;font-family:Tajawal,sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.25)">📲 تثبيت تطبيق المالية على الجوال</button>
 <script>
 let deferredInstallPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;if(!(window.__isInstalledApp&&window.__isInstalledApp()))document.getElementById('installBtn').style.display='block';});
