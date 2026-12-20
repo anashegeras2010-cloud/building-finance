@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مالية عمارة رقم 11</title>
+<meta name="theme-color" content="#0f2a43">
+<link rel="manifest" href="manifest-finance.webmanifest">
+<link rel="apple-touch-icon" href="icon-finance-192.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>window.FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDYIRZNp6cAZySISq59PDi_aheFB32S2Ns",
+      authDomain: "building-clean.firebaseapp.com",
+      databaseURL: "https://building-clean-default-rtdb.firebaseio.com",
+      projectId: "building-clean",
+      storageBucket: "building-clean.firebasestorage.app",
+      messagingSenderId: "508747686374",
+      appId: "1:508747686374:web:d9b28440b5928be4fc7627"
+    };</script>
+<style>
+ body{font-family:'Tajawal',sans-serif;background:linear-gradient(180deg,#eef3f8,#f8fafc);min-height:100vh}
+ .gold{color:#c9a227}.card{background:#fff;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 6px 24px rgba(15,42,67,.06)}
+ input,select{border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;width:100%;font-weight:700;background:#fff}
+ input:focus,select:focus{outline:none;border-color:#c9a227}
+ .btn{border-radius:14px;padding:12px;font-weight:900;transition:.15s}.btn:active{transform:scale(.97)}
+</style>
+</head>
+<body class="text-slate-800">
+<header class="text-white" style="background:linear-gradient(135deg,#0f2a43,#16456e)">
+ <div class="max-w-3xl mx-auto px-4 py-6 text-center">
+  <div class="text-4xl mb-1">🏛️</div>
+  <h1 class="text-2xl font-black">مالية عمارة رقم 11</h1>
+  <p class="text-sm opacity-80 font-bold mt-1">إدارة رسوم الملاك والمصروفات</p>
+  <div class="mt-4 inline-block bg-white/10 border border-white/20 rounded-2xl px-5 py-3">
+   <div class="text-xs font-bold opacity-80">رصيد العمارة الحالي</div>
+   <div id="buildingBalance" class="text-3xl font-black gold">—</div>
+  </div>
+ </div>
+</header>
+
+<main class="max-w-3xl mx-auto px-4 py-5 space-y-4 pb-24">
+
+ <!-- الدخول -->
+ <section id="loginCard" class="card p-5">
+  <h2 class="font-black text-lg mb-3">تسجيل الدخول</h2>
+  <div class="grid grid-cols-2 gap-2 mb-4">
+   <button id="tabOwner" class="btn bg-[#0f2a43] text-white" onclick="setLoginMode('owner')">مالك شقة</button>
+   <button id="tabAdmin" class="btn bg-slate-100 text-slate-700" onclick="setLoginMode('admin')">المدير</button>
+  </div>
+  <form onsubmit="doLogin(event)" class="space-y-3">
+   <div id="aptSelectWrap">
+    <label class="text-sm font-extrabold">رقم الشقة</label>
+    <select id="loginApt"></select>
+   </div>
+   <div>
+    <label class="text-sm font-extrabold">الرمز السري</label>
+    <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="أدخل الرمز" required>
+   </div>
+   <p id="loginError" class="hidden text-red-600 font-bold text-sm"></p>
+   <button class="btn w-full text-white" style="background:linear-gradient(135deg,#c9a227,#a9871c)">دخول</button>
+  </form>
+ </section>
+
+ <!-- لوحة المدير -->
+ <section id="adminPanel" class="hidden space-y-4">
+  <div class="grid grid-cols-3 gap-2 text-center">
+   <div class="card p-3"><div class="text-xs font-bold text-slate-500">إجمالي المحصّل</div><div id="sumCollected" class="font-black text-emerald-700">—</div></div>
+   <div class="card p-3"><div class="text-xs font-bold text-slate-500">إجمالي المصروفات</div><div id="sumExpenses" class="font-black text-red-600">—</div></div>
+   <div class="card p-3"><div class="text-xs font-bold text-slate-500">مديونيات الملاك</div><div id="sumDebts" class="font-black text-amber-600">—</div></div>
+  </div>
+
+  <div class="card p-4">
+   <h3 class="font-black mb-3">حالة الشقق</h3>
+   <div id="aptList" class="space-y-2"></div>
+  </div>
+
+  <div class="card p-4">
+   <h3 class="font-black mb-3">➕ تسجيل دفعة مالك</h3>
+   <form onsubmit="addPayment(event)" class="grid grid-cols-2 gap-2">
+    <select id="payApt"></select>
+    <input id="payAmount" type="number" min="1" placeholder="المبلغ (ر.س)" required>
+    <input id="payDate" type="date" required>
+    <input id="payNote" placeholder="ملاحظة (اختياري)">
+    <button class="btn col-span-2 bg-emerald-700 text-white">حفظ الدفعة</button>
+   </form>
+  </div>
+
+  <div class="card p-4">
+   <h3 class="font-black mb-3">➖ تسجيل مصروف</h3>
+   <form onsubmit="addExpense(event)" class="grid grid-cols-2 gap-2">
+    <select id="expCategory">
+     <option>كهرباء</option><option>ماء</option><option>راتب الحارس</option><option>صيانة</option><option>نظافة</option><option>أخرى</option>
+    </select>
+    <input id="expAmount" type="number" min="1" placeholder="المبلغ (ر.س)" required>
+    <input id="expDate" type="date" required>
+    <input id="expNote" placeholder="بيان المصروف">
+    <button class="btn col-span-2 bg-red-700 text-white">حفظ المصروف</button>
+   </form>
+  </div>
+
+  <div class="card p-4">
+   <h3 class="font-black mb-3">⚙️ الإعدادات</h3>
+   <form onsubmit="saveSettings(event)" class="grid grid-cols-2 gap-2">
+    <div><label class="text-xs font-extrabold">الرسوم الشهرية لكل شقة</label><input id="setFee" type="number" min="0"></div>
+    <div><label class="text-xs font-extrabold">شهر بدء الاحتساب</label><input id="setStart" type="month"></div>
+    <div><label class="text-xs font-extrabold">رصيد افتتاحي للعمارة</label><input id="setOpening" type="number"></div>
+    <button class="btn bg-[#0f2a43] text-white self-end">حفظ الإعدادات</button>
+   </form>
+   <div class="mt-4">
+    <label class="text-xs font-extrabold">رسوم خاصة لكل شقة حسب المساحة (اتركها فارغة للرسوم الموحدة)</label>
+    <div id="feesList" class="grid grid-cols-2 gap-2 mt-2"></div>
+    <button class="btn w-full bg-slate-100 mt-2" onclick="saveFees()">حفظ الرسوم الخاصة</button>
+   </div>
+   <div class="mt-4">
+    <label class="text-xs font-extrabold">أسماء الملاك (اختياري، مستقبلًا الاسم الثلاثي)</label>
+    <div id="namesList" class="grid grid-cols-2 gap-2 mt-2"></div>
+    <button class="btn w-full bg-slate-100 mt-2" onclick="saveNames()">حفظ الأسماء</button>
+   </div>
+  </div>
+ </section>
+
+ <!-- صفحة المالك -->
+ <section id="ownerPanel" class="hidden space-y-4">
+  <div class="card p-5 text-center">
+   <div id="ownerTitle" class="font-black text-xl"></div>
+   <div id="ownerStatus" class="mt-3"></div>
+  </div>
+  <div class="card p-4">
+   <h3 class="font-black mb-2">دفعاتي</h3>
+   <div id="ownerPayments" class="space-y-1 text-sm font-bold"></div>
+  </div>
+ </section>
+
+ <section id="plannedCard" class="hidden card p-4">
+  <h3 class="font-black mb-2">المصروفات الشهرية المتوقعة</h3>
+  <div id="plannedList" class="space-y-1 text-sm font-bold"></div>
+  <button id="addPlannedBtn" class="hidden btn w-full bg-[#0f2a43] text-white mt-3" onclick="addPlannedExpenses()">تسجيل مصروفات هذا الشهر دفعة وحدة</button>
+ </section>
+
+ <!-- المصروفات للجميع بعد الدخول -->
+ <section id="expensesCard" class="hidden card p-4">
+  <h3 class="font-black mb-2">مصروفات العمارة</h3>
+  <div id="expensesList" class="space-y-1 text-sm font-bold"></div>
+ </section>
+
+ <button id="logoutBtn" class="hidden btn w-full bg-white border border-slate-200" onclick="logout()">تسجيل الخروج</button>
+</main>
+
+<div id="toast" class="hidden fixed bottom-5 inset-x-4 z-50 text-center"><span id="toastText" class="inline-block bg-[#0f2a43] text-white font-black px-5 py-3 rounded-2xl shadow-xl"></span></div>
+
+<script>
+const ADMIN_PIN='169612';
+const APT_PINS={"1": "5834", "2": "8923", "3": "8956", "4": "3825", "5": "7075", "6": "3182", "7": "1542", "8": "2877", "9": "6909", "10": "9962"};
+const PLANNED=[['راتب الحارس',1000],['فواتير الكهرباء',350],['صيانة المصعد',240],['النظافة',200],['الغاز',174],['الفائض السنوي',36]];
+const CLIENT_ID=Math.random().toString(36).slice(2);
+let loginMode='owner', session=null; // {role:'admin'} | {role:'owner',apt:n}
+let data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{}};
+let dbRef=null;
+
+function fmt(n){return Number(n||0).toLocaleString('ar-SA')+' ر.س';}
+function toast(m){const t=document.getElementById('toast');document.getElementById('toastText').textContent=m;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2600);}
+function monthsDue(){
+ const s=data.settings.startMonth; if(!s) return 0;
+ const [y,m]=s.split('-').map(Number); const now=new Date();
+ return Math.max(0,(now.getFullYear()-y)*12+(now.getMonth()+1-m)+1);
+}
+function aptPaid(n){return Object.values(data.payments||{}).filter(p=>Number(p.apt)===n).reduce((a,p)=>a+Number(p.amount||0),0);}
+function aptFee(n){const f=(data.settings.fees||{})[n];return f!==undefined&&f!==''?Number(f):Number(data.settings.fee||0);}
+function aptBalance(n){return aptPaid(n)-monthsDue()*aptFee(n);} // + فائض، - مديونية
+function totalPayments(){return Object.values(data.payments||{}).reduce((a,p)=>a+Number(p.amount||0),0);}
+function totalExpenses(){return Object.values(data.expenses||{}).reduce((a,e)=>a+Number(e.amount||0),0);}
+function buildingBalance(){return Number(data.settings.opening||0)+totalPayments()-totalExpenses();}
+function aptLabel(n){const nm=(data.names||{})[n];return 'شقة '+n+(nm?' — '+nm:'');}
+function statusBadge(bal){
+ if(bal>0) return `<span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-black">فائض ${fmt(bal)}</span>`;
+ if(bal<0) return `<span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-black">عليه ${fmt(-bal)}</span>`;
+ return `<span class="bg-emerald-600 text-white px-3 py-1 rounded-full text-xs font-black">مسدد كامل ✓</span>`;
+}
+
+function render(){
+ document.getElementById('buildingBalance').textContent=fmt(buildingBalance());
+ const logged=!!session;
+ document.getElementById('loginCard').classList.toggle('hidden',logged);
+ document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
+ document.getElementById('expensesCard').classList.toggle('hidden',!logged);
+ document.getElementById('plannedCard').classList.toggle('hidden',!logged);
+ document.getElementById('addPlannedBtn').classList.toggle('hidden',!(logged&&session.role==='admin'));
+ document.getElementById('plannedList').innerHTML=PLANNED.map(([n,a])=>`<div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${n}</span><span class="font-black">${fmt(a)}</span></div>`).join('')
+  +`<div class="flex justify-between rounded-xl px-3 py-2 border border-amber-200 bg-amber-50"><span>الإجمالي الشهري</span><span class="font-black">${fmt(PLANNED.reduce((s,x)=>s+x[1],0))}</span></div>`;
+ document.getElementById('adminPanel').classList.toggle('hidden',!(logged&&session.role==='admin'));
+ document.getElementById('ownerPanel').classList.toggle('hidden',!(logged&&session.role==='owner'));
+ // المصروفات
+ const exps=Object.entries(data.expenses||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+ document.getElementById('expensesList').innerHTML=exps.length?exps.map(([id,e])=>`
+  <div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2">
+   <span>${e.category}${e.note?' — '+e.note:''} <span class="text-slate-400 text-xs">${e.date||''}</span></span>
+   <span class="text-red-600 font-black">${fmt(e.amount)}${session&&session.role==='admin'?` <button class="text-slate-400" onclick="delEntry('expenses','${id}')">✕</button>`:''}</span>
+  </div>`).join(''):'<p class="text-slate-400">لا توجد مصروفات مسجلة بعد.</p>';
+ if(!logged) return;
+ if(session.role==='admin'){
+  document.getElementById('sumCollected').textContent=fmt(totalPayments());
+  document.getElementById('sumExpenses').textContent=fmt(totalExpenses());
+  let debts=0; for(let i=1;i<=10;i++){const b=aptBalance(i); if(b<0) debts+=-b;}
+  document.getElementById('sumDebts').textContent=fmt(debts);
+  document.getElementById('aptList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>{
+   const bal=aptBalance(n);
+   const cls=bal<0?'border-red-200 bg-red-50':bal>0?'border-emerald-200 bg-emerald-50':'border-emerald-200 bg-white';
+   return `<div class="flex justify-between items-center border ${cls} rounded-2xl px-4 py-3">
+    <div><div class="font-black">${aptLabel(n)}</div><div class="text-xs text-slate-500 font-bold">دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))} — رسومه ${fmt(aptFee(n))}/شهر</div></div>
+    ${statusBadge(bal)}</div>`;}).join('');
+  document.getElementById('setFee').value=data.settings.fee||'';
+  document.getElementById('setStart').value=data.settings.startMonth||'';
+  document.getElementById('setOpening').value=data.settings.opening||0;
+  document.getElementById('feesList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>
+   `<input data-fee-apt="${n}" type="number" min="0" placeholder="رسوم شقة ${n}" value="${(data.settings.fees||{})[n]??''}">`).join('');
+  document.getElementById('namesList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>
+   `<input data-name-apt="${n}" placeholder="اسم مالك شقة ${n}" value="${(data.names||{})[n]||''}">`).join('');
+ } else {
+  const n=session.apt, bal=aptBalance(n);
+  document.getElementById('ownerTitle').textContent=aptLabel(n);
+  document.getElementById('ownerStatus').innerHTML=`
+   <div class="text-sm font-bold text-slate-500">الرسوم الشهرية ${fmt(aptFee(n))} — المستحق حتى اليوم ${fmt(monthsDue()*aptFee(n))} — دفعت ${fmt(aptPaid(n))}</div>
+   <div class="mt-3 text-lg">${statusBadge(bal)}</div>`;
+  const pays=Object.entries(data.payments||{}).filter(([,p])=>Number(p.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  document.getElementById('ownerPayments').innerHTML=pays.length?pays.map(([,p])=>`
+   <div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${p.date||''}${p.note?' — '+p.note:''}</span><span class="text-emerald-700 font-black">${fmt(p.amount)}</span></div>`).join('')
+   :'<p class="text-slate-400">لا توجد دفعات مسجلة بعد.</p>';
+ }
+}
+
+function setLoginMode(m){
+ loginMode=m;
+ document.getElementById('aptSelectWrap').classList.toggle('hidden',m==='admin');
+ document.getElementById('tabOwner').className='btn '+(m==='owner'?'bg-[#0f2a43] text-white':'bg-slate-100 text-slate-700');
+ document.getElementById('tabAdmin').className='btn '+(m==='admin'?'bg-[#0f2a43] text-white':'bg-slate-100 text-slate-700');
+}
+function doLogin(e){
+ e.preventDefault();
+ const pin=document.getElementById('loginPin').value.trim();
+ const err=document.getElementById('loginError');
+ if(loginMode==='admin'){
+  if(pin!==ADMIN_PIN){err.textContent='رمز المدير غير صحيح.';err.classList.remove('hidden');return;}
+  session={role:'admin'};
+ } else {
+  const apt=Number(document.getElementById('loginApt').value);
+  if(pin!==APT_PINS[apt]){err.textContent='الرمز غير صحيح لهذه الشقة.';err.classList.remove('hidden');return;}
+  session={role:'owner',apt};
+ }
+ err.classList.add('hidden'); document.getElementById('loginPin').value='';
+ try{localStorage.setItem('finance_session',JSON.stringify(session));}catch(e){}
+ render(); toast('تم تسجيل الدخول بنجاح');
+}
+function logout(){session=null;try{localStorage.removeItem('finance_session');}catch(e){}render();}
+function push(path,val){ if(dbRef) dbRef.child(path).set(val).catch(()=>toast('تعذر الحفظ، تحقق من الاتصال')); }
+function addPayment(e){e.preventDefault();
+ const id='p'+Date.now();
+ push('payments/'+id,{apt:Number(document.getElementById('payApt').value),amount:Number(document.getElementById('payAmount').value),date:document.getElementById('payDate').value,note:document.getElementById('payNote').value.trim()});
+ e.target.reset(); initDates(); toast('تم تسجيل الدفعة ✓');}
+function addExpense(e){e.preventDefault();
+ const id='e'+Date.now();
+ push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:Number(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim()});
+ e.target.reset(); initDates(); toast('تم تسجيل المصروف ✓');}
+function addPlannedExpenses(){
+ if(!confirm('تسجيل المصروفات الشهرية المتوقعة كلها بتاريخ اليوم؟'))return;
+ const t=new Date().toISOString().slice(0,10);
+ PLANNED.forEach(([n,a],i)=>push('expenses/e'+Date.now()+'_'+i,{category:n,amount:a,date:t,note:'مصروف شهري'}));
+ toast('تم تسجيل مصروفات الشهر ✓');}
+function delEntry(kind,id){ if(confirm('حذف هذا السجل؟')&&dbRef) dbRef.child(kind+'/'+id).remove(); }
+function saveSettings(e){e.preventDefault();
+ push('settings',{fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)});
+ toast('تم حفظ الإعدادات ✓');}
+function saveFees(){
+ const fees={}; document.querySelectorAll('[data-fee-apt]').forEach(inp=>{if(inp.value!=='')fees[inp.dataset.feeApt]=Number(inp.value);});
+ push('settings/fees',fees); toast('تم حفظ الرسوم الخاصة ✓');}
+function saveNames(){
+ const names={}; document.querySelectorAll('[data-name-apt]').forEach(inp=>{if(inp.value.trim())names[inp.dataset.nameApt]=inp.value.trim();});
+ push('names',names); toast('تم حفظ الأسماء ✓');}
+function initDates(){const t=new Date().toISOString().slice(0,10);
+ ['payDate','expDate'].forEach(id=>{const el=document.getElementById(id); if(el&&!el.value)el.value=t;});}
+
+(function init(){
+ const opts=Array.from({length:10},(_,k)=>`<option value="${k+1}">شقة ${k+1}</option>`).join('');
+ document.getElementById('loginApt').innerHTML=opts;
+ document.getElementById('payApt').innerHTML=opts;
+ initDates();
+ try{const s=JSON.parse(localStorage.getItem('finance_session')||'null'); if(s&&(s.role==='admin'||s.role==='owner')) session=s;}catch(e){}
+ render();
+ try{
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  dbRef=firebase.database().ref('buildingClean/finance');
+  dbRef.on('value',snap=>{const v=snap.val(); if(v){data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{},...v};} render();});
+ }catch(e){console.warn(e);}
+ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+ if(window.matchMedia('(display-mode: standalone)').matches||localStorage.getItem('finance_installed')) document.getElementById('installBtn').style.display='none';
+ window.addEventListener('appinstalled',()=>{document.getElementById('installBtn').style.display='none';try{localStorage.setItem('finance_installed','1');}catch(e){}});
+ if(navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(a=>{if(a.length){document.getElementById('installBtn').style.display='none';try{localStorage.setItem('finance_installed','1');}catch(e){}}});
+})();
+</script>
+<button id="installBtn" style="display:block;position:fixed;bottom:18px;inset-inline:18px;z-index:60;padding:14px;border-radius:16px;background:#c9a227;color:#0f2a43;font-weight:900;font-family:Tajawal,sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.25)">📲 تثبيت تطبيق المالية على الجوال</button>
+<script>
+let deferredInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;document.getElementById('installBtn').style.display='block';});
+document.getElementById('installBtn').addEventListener('click',async()=>{if(!deferredInstallPrompt){alert('للتثبيت: اضغط النقاط الثلاث في كروم ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». وفي آيفون: زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية».');return;}deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;document.getElementById('installBtn').style.display='none';try{localStorage.setItem('finance_installed','1');}catch(e){}});
+</script>
+</body>
+</html>
