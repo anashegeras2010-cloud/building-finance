@@ -78,6 +78,11 @@
   </div>
 
   <div class="card p-4">
+   <h3 class="font-black mb-3">🧾 سجل دفعات الملاك وإيصالاتها</h3>
+   <div id="adminPayments" class="space-y-1 text-sm font-bold"></div>
+  </div>
+
+  <div class="card p-4">
    <h3 class="font-black mb-3">➕ تسجيل دفعة مالك</h3>
    <form onsubmit="addPayment(event)" class="grid grid-cols-2 gap-2">
     <select id="payApt"></select>
@@ -208,6 +213,12 @@ function render(){
   document.getElementById('sumExpenses').textContent=fmt(totalExpenses());
   let debts=0; for(let i=1;i<=10;i++){const b=aptBalance(i); if(b<0) debts+=-b;}
   document.getElementById('sumDebts').textContent=fmt(debts);
+  const allPays=Object.entries(data.payments||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  document.getElementById('adminPayments').innerHTML=allPays.length?allPays.map(([pid,p])=>`
+   <div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2">
+    <span class="flex items-center gap-2">${p.photo?`<img src="${p.photo}" onclick="viewPayPhoto('${pid}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الإيصال">`:''}<span>شقة ${p.apt}${p.note?' — '+p.note:''} <span class="text-slate-400 text-xs">${p.date||''}</span></span></span>
+    <span class="text-emerald-700 font-black">${fmt(p.amount)} <button class="text-slate-400" onclick="delEntry('payments','${pid}')">✕</button></span>
+   </div>`).join(''):'<p class="text-slate-400">لا توجد دفعات مسجلة بعد.</p>';
   document.getElementById('aptList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>{
    const bal=aptBalance(n);
    const cls=bal<0?'border-red-200 bg-red-50':bal>0?'border-emerald-200 bg-emerald-50':'border-emerald-200 bg-white';
@@ -309,7 +320,8 @@ function initDates(){const t=new Date().toISOString().slice(0,10);
   dbRef.on('value',snap=>{const v=snap.val(); if(v){data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{},...v};} render();});
  }catch(e){console.warn(e);}
  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
- if(window.matchMedia('(display-mode: standalone)').matches||localStorage.getItem('finance_installed')) document.getElementById('installBtn').style.display='none';
+ window.__isInstalledApp=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: minimal-ui)').matches||window.matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true||document.referrer.startsWith('android-app://')||!!localStorage.getItem('finance_installed');
+ if(window.__isInstalledApp()) document.getElementById('installBtn').style.display='none';
  window.addEventListener('appinstalled',()=>{document.getElementById('installBtn').style.display='none';try{localStorage.setItem('finance_installed','1');}catch(e){}});
  if(navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(a=>{if(a.length){document.getElementById('installBtn').style.display='none';try{localStorage.setItem('finance_installed','1');}catch(e){}}});
 })();
@@ -317,7 +329,7 @@ function initDates(){const t=new Date().toISOString().slice(0,10);
 <button id="installBtn" style="display:block;position:fixed;bottom:18px;inset-inline:18px;z-index:60;padding:14px;border-radius:16px;background:#c9a227;color:#0f2a43;font-weight:900;font-family:Tajawal,sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.25)">📲 تثبيت تطبيق المالية على الجوال</button>
 <script>
 let deferredInstallPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;document.getElementById('installBtn').style.display='block';});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;if(!(window.__isInstalledApp&&window.__isInstalledApp()))document.getElementById('installBtn').style.display='block';});
 document.getElementById('installBtn').addEventListener('click',async()=>{if(!deferredInstallPrompt){alert('للتثبيت: اضغط النقاط الثلاث في كروم ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». وفي آيفون: زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية».');return;}deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;document.getElementById('installBtn').style.display='none';try{localStorage.setItem('finance_installed','1');}catch(e){}});
 </script>
 </body>
