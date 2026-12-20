@@ -253,8 +253,7 @@ function render(){
     <div class="bg-slate-50 border border-slate-200 rounded-2xl py-3 px-1"><div class="text-xl">🧾</div><div class="text-[11px] font-bold text-slate-500 mt-1">الرسوم الشهرية</div><div class="font-black">${fmt(aptFee(n))}</div></div>
     <div class="bg-amber-50 border border-amber-200 rounded-2xl py-3 px-1"><div class="text-xl">📌</div><div class="text-[11px] font-bold text-slate-500 mt-1">المستحق عليك</div><div class="font-black">${fmt(monthsDue()*aptFee(n))}</div></div>
     <div class="bg-emerald-50 border border-emerald-200 rounded-2xl py-3 px-1"><div class="text-xl">✅</div><div class="text-[11px] font-bold text-slate-500 mt-1">دفعت</div><div class="font-black text-emerald-700">${fmt(aptPaid(n))}</div></div>
-   </div>
-   <div class="mt-3 text-lg">${statusBadge(bal)}</div>`;
+   </div>`;
   const pays=Object.entries(data.payments||{}).filter(([,p])=>Number(p.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
   document.getElementById('ownerPayments').innerHTML=pays.length?pays.map(([pid,p])=>`
    <div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2"><span class="flex items-center gap-2">${p.photo?`<img src="${p.photo}" onclick="viewPayPhoto('${pid}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الإيصال">`:''}<span>${p.date||''}${p.note?' — '+p.note:''}</span></span><span class="text-emerald-700 font-black">${fmt(p.amount)}</span></div>`).join('')
