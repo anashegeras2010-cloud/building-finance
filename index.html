@@ -198,7 +198,7 @@ function render(){
  const logged=!!session;
  document.getElementById('loginCard').classList.toggle('hidden',logged);
  document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
- document.getElementById('expensesCard').classList.toggle('hidden',!logged);
+ document.getElementById('expensesCard').classList.toggle('hidden',!(logged&&session.role==='admin'));
  document.getElementById('plannedCard').classList.toggle('hidden',!logged);
  document.getElementById('addPlannedBtn').classList.toggle('hidden',!(logged&&session.role==='admin'));
  document.getElementById('plannedList').innerHTML=PLANNED.map(([n,a])=>`<div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${n}</span><span class="font-black">${fmt(a)}</span></div>`).join('')
@@ -249,7 +249,11 @@ function render(){
   const n=session.apt, bal=aptBalance(n);
   document.getElementById('ownerTitle').textContent=aptLabel(n);
   document.getElementById('ownerStatus').innerHTML=`
-   <div class="text-sm font-bold text-slate-500">الرسوم الشهرية ${fmt(aptFee(n))} — المستحق حتى اليوم ${fmt(monthsDue()*aptFee(n))} — دفعت ${fmt(aptPaid(n))}</div>
+   <div class="grid grid-cols-3 gap-2 text-center">
+    <div class="bg-slate-50 border border-slate-200 rounded-2xl py-3 px-1"><div class="text-xl">🧾</div><div class="text-[11px] font-bold text-slate-500 mt-1">الرسوم الشهرية</div><div class="font-black">${fmt(aptFee(n))}</div></div>
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl py-3 px-1"><div class="text-xl">📌</div><div class="text-[11px] font-bold text-slate-500 mt-1">المستحق عليك</div><div class="font-black">${fmt(monthsDue()*aptFee(n))}</div></div>
+    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl py-3 px-1"><div class="text-xl">✅</div><div class="text-[11px] font-bold text-slate-500 mt-1">دفعت</div><div class="font-black text-emerald-700">${fmt(aptPaid(n))}</div></div>
+   </div>
    <div class="mt-3 text-lg">${statusBadge(bal)}</div>`;
   const pays=Object.entries(data.payments||{}).filter(([,p])=>Number(p.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
   document.getElementById('ownerPayments').innerHTML=pays.length?pays.map(([pid,p])=>`
