@@ -84,6 +84,7 @@
     <input id="payAmount" type="number" min="1" placeholder="المبلغ (ر.س)" required>
     <input id="payDate" type="date" required>
     <input id="payNote" placeholder="ملاحظة (اختياري)">
+    <label class="col-span-2 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50 py-3 font-extrabold text-emerald-800 cursor-pointer">📎 إرفاق صورة إيصال السداد (اختياري)<input id="payPhoto" type="file" accept="image/*" class="hidden" onchange="previewPhoto(this,'payPhotoName')"><span id="payPhotoName" class="text-xs"></span></label>
     <button class="btn col-span-2 bg-emerald-700 text-white">حفظ الدفعة</button>
    </form>
   </div>
@@ -97,6 +98,7 @@
     <input id="expAmount" type="number" min="1" placeholder="المبلغ (ر.س)" required>
     <input id="expDate" type="date" required>
     <input id="expNote" placeholder="بيان المصروف">
+    <label class="col-span-2 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-red-300 bg-red-50 py-3 font-extrabold text-red-800 cursor-pointer">📎 إرفاق صورة الفاتورة / الإيصال (اختياري)<input id="expPhoto" type="file" accept="image/*" class="hidden" onchange="previewPhoto(this,'expPhotoName')"><span id="expPhotoName" class="text-xs"></span></label>
     <button class="btn col-span-2 bg-red-700 text-white">حفظ المصروف</button>
    </form>
   </div>
@@ -149,6 +151,7 @@
  <button id="logoutBtn" class="hidden btn w-full bg-white border border-slate-200" onclick="logout()">تسجيل الخروج</button>
 </main>
 
+<div id="photoModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onclick="this.classList.add('hidden')"><img id="photoModalImg" class="max-w-full max-h-full rounded-2xl shadow-2xl"></div>
 <div id="toast" class="hidden fixed bottom-5 inset-x-4 z-50 text-center"><span id="toastText" class="inline-block bg-[#0f2a43] text-white font-black px-5 py-3 rounded-2xl shadow-xl"></span></div>
 
 <script>
@@ -196,7 +199,7 @@ function render(){
  const exps=Object.entries(data.expenses||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
  document.getElementById('expensesList').innerHTML=exps.length?exps.map(([id,e])=>`
   <div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2">
-   <span>${e.category}${e.note?' — '+e.note:''} <span class="text-slate-400 text-xs">${e.date||''}</span></span>
+   <span class="flex items-center gap-2">${e.photo?`<img src="${e.photo}" onclick="viewPhoto('${id}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الفاتورة">`:''}<span>${e.category}${e.note?' — '+e.note:''} <span class="text-slate-400 text-xs">${e.date||''}</span></span></span>
    <span class="text-red-600 font-black">${fmt(e.amount)}${session&&session.role==='admin'?` <button class="text-slate-400" onclick="delEntry('expenses','${id}')">✕</button>`:''}</span>
   </div>`).join(''):'<p class="text-slate-400">لا توجد مصروفات مسجلة بعد.</p>';
  if(!logged) return;
@@ -225,8 +228,8 @@ function render(){
    <div class="text-sm font-bold text-slate-500">الرسوم الشهرية ${fmt(aptFee(n))} — المستحق حتى اليوم ${fmt(monthsDue()*aptFee(n))} — دفعت ${fmt(aptPaid(n))}</div>
    <div class="mt-3 text-lg">${statusBadge(bal)}</div>`;
   const pays=Object.entries(data.payments||{}).filter(([,p])=>Number(p.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
-  document.getElementById('ownerPayments').innerHTML=pays.length?pays.map(([,p])=>`
-   <div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${p.date||''}${p.note?' — '+p.note:''}</span><span class="text-emerald-700 font-black">${fmt(p.amount)}</span></div>`).join('')
+  document.getElementById('ownerPayments').innerHTML=pays.length?pays.map(([pid,p])=>`
+   <div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2"><span class="flex items-center gap-2">${p.photo?`<img src="${p.photo}" onclick="viewPayPhoto('${pid}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الإيصال">`:''}<span>${p.date||''}${p.note?' — '+p.note:''}</span></span><span class="text-emerald-700 font-black">${fmt(p.amount)}</span></div>`).join('')
    :'<p class="text-slate-400">لا توجد دفعات مسجلة بعد.</p>';
  }
 }
@@ -255,14 +258,26 @@ function doLogin(e){
 }
 function logout(){session=null;try{localStorage.removeItem('finance_session');}catch(e){}render();}
 function push(path,val){ if(dbRef) dbRef.child(path).set(val).catch(()=>toast('تعذر الحفظ، تحقق من الاتصال')); }
-function addPayment(e){e.preventDefault();
+function previewPhoto(input,labelId){document.getElementById(labelId).textContent=input.files[0]?'✓ '+input.files[0].name:'';}
+function compressPhoto(file){return new Promise(res=>{if(!file)return res('');
+ const img=new Image();const url=URL.createObjectURL(file);
+ img.onload=()=>{const max=1000;const s=Math.min(1,max/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  res(c.toDataURL('image/jpeg',0.72));};
+ img.onerror=()=>res('');img.src=url;});}
+function viewPayPhoto(id){const e=(data.payments||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
+function viewPhoto(id){const e=(data.expenses||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
+async function addPayment(e){e.preventDefault();
+ const photo=await compressPhoto(document.getElementById('payPhoto').files[0]);
  const id='p'+Date.now();
- push('payments/'+id,{apt:Number(document.getElementById('payApt').value),amount:Number(document.getElementById('payAmount').value),date:document.getElementById('payDate').value,note:document.getElementById('payNote').value.trim()});
- e.target.reset(); initDates(); toast('تم تسجيل الدفعة ✓');}
-function addExpense(e){e.preventDefault();
+ push('payments/'+id,{apt:Number(document.getElementById('payApt').value),amount:Number(document.getElementById('payAmount').value),date:document.getElementById('payDate').value,note:document.getElementById('payNote').value.trim(),photo});
+ e.target.reset();document.getElementById('payPhotoName').textContent=''; initDates(); toast('تم تسجيل الدفعة ✓');}
+async function addExpense(e){e.preventDefault();
+ const photo=await compressPhoto(document.getElementById('expPhoto').files[0]);
  const id='e'+Date.now();
- push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:Number(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim()});
- e.target.reset(); initDates(); toast('تم تسجيل المصروف ✓');}
+ push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:Number(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim(),photo});
+ e.target.reset();document.getElementById('expPhotoName').textContent=''; initDates(); toast('تم تسجيل المصروف ✓');}
 function addPlannedExpenses(){
  if(!confirm('تسجيل المصروفات الشهرية المتوقعة كلها بتاريخ اليوم؟'))return;
  const t=new Date().toISOString().slice(0,10);
