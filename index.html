@@ -146,7 +146,7 @@
 
  <!-- المصروفات للجميع بعد الدخول -->
  <section id="expensesCard" class="hidden card p-4">
-  <div class="flex justify-between items-center mb-2"><h3 class="font-black">مصروفات العمارة</h3><button class="btn bg-[#0f2a43] text-white !py-2 !px-3 text-sm" onclick="printReport()">🖨️ طباعة تقرير</button></div>
+  <div class="flex justify-between items-center mb-2"><h3 class="font-black">مصروفات العمارة</h3><button id="printBtn" class="btn bg-[#0f2a43] text-white !py-2 !px-3 text-sm" onclick="printReport()">🖨️ طباعة تقرير</button></div>
   <div id="expensesList" class="space-y-1 text-sm font-bold"></div>
  </section>
 
@@ -197,7 +197,8 @@ function render(){
  const logged=!!session;
  document.getElementById('loginCard').classList.toggle('hidden',logged);
  document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
- document.getElementById('expensesCard').classList.toggle('hidden',!(logged&&session.role==='admin'));
+ document.getElementById('expensesCard').classList.toggle('hidden',!logged);
+ document.getElementById('printBtn').classList.toggle('hidden',!(logged&&session.role==='admin'));
  document.getElementById('plannedCard').classList.toggle('hidden',!logged);
  document.getElementById('plannedList').innerHTML=PLANNED.map(([n,a])=>`<div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${n}</span><span class="font-black">${fmt(a)}</span></div>`).join('')
   +`<div class="flex justify-between rounded-xl px-3 py-2 border border-amber-200 bg-amber-50"><span>الإجمالي الشهري</span><span class="font-black">${fmt(PLANNED.reduce((s,x)=>s+x[1],0))}</span></div>`;
