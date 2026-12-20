@@ -212,7 +212,7 @@ function render(){
  document.getElementById('expensesList').innerHTML=exps.length?Object.keys(byMonth).sort().reverse().map(k=>{
   const items=byMonth[k], tot=items.reduce((s,[,e])=>s+Number(e.amount||0),0);
   return `<details class="bg-slate-50 rounded-2xl border border-slate-200" ${k===Object.keys(byMonth).sort().reverse()[0]?'open':''}>
-   <summary class="flex justify-between items-center px-3 py-3 cursor-pointer font-black"><span>📅 ${monthName(k)}</span><span class="text-red-600">${fmt(tot)}</span></summary>
+   <summary class="flex justify-between items-center px-3 py-3 cursor-pointer font-black"><span>🗓️ ${monthName(k)}</span><span class="text-red-600">${fmt(tot)}</span></summary>
    <div class="space-y-1 px-2 pb-2">${items.map(([id,e])=>`
     <div class="flex justify-between items-center bg-white rounded-xl px-3 py-2">
      <span class="flex items-center gap-2">${e.photo?`<img src="${e.photo}" onclick="viewPhoto('${id}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الفاتورة">`:''}<span>${e.category}${e.note?' — '+e.note:''} <span class="text-slate-400 text-xs">${e.date||''}</span></span></span>
