@@ -7,8 +7,8 @@
  "display": "standalone",
  "dir": "rtl",
  "lang": "ar",
- "background_color": "#0f2a43",
- "theme_color": "#0f2a43",
+ "background_color": "#5f7f5a",
+ "theme_color": "#5f7f5a",
  "icons": [
   {
    "src": "icon-finance-192.png",
