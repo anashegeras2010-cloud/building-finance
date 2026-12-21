@@ -97,7 +97,7 @@
    <h3 class="font-black mb-3">➖ تسجيل مصروف</h3>
    <form onsubmit="addExpense(event)" class="grid grid-cols-2 gap-2">
     <select id="expCategory">
-     <option>راتب الحارس</option><option>فواتير الكهرباء</option><option>صيانة المصعد</option><option>النظافة</option><option>الغاز</option><option>ماء</option><option>أخرى</option>
+     <option>راتب الحارس</option><option>فواتير الكهرباء</option><option>صيانة المصعد</option><option>النظافة</option><option>الغاز</option><option>صيانة عامة</option><option>ماء</option><option>أخرى</option>
     </select>
     <input id="expAmount" type="number" min="1" placeholder="المبلغ (ر.س)" required>
     <input id="expDate" type="date" required>
@@ -167,7 +167,7 @@
 <script>
 const ADMIN_PIN='169612';
 const APT_PINS={"1": "5834", "2": "8923", "3": "8956", "4": "3825", "5": "7075", "6": "3182", "7": "1542", "8": "2877", "9": "6909", "10": "9962"};
-const PLANNED=[['راتب الحارس',1000],['فواتير الكهرباء',350],['صيانة المصعد',240],['النظافة',200],['الغاز',174]];
+const PLANNED=[['راتب الحارس',1000],['فواتير الكهرباء',350],['صيانة المصعد',240],['النظافة',200],['الغاز',174],['صيانة عامة',36]];
 const CLIENT_ID=Math.random().toString(36).slice(2);
 let loginMode='owner', session=null; // {role:'admin'} | {role:'owner',apt:n}
 let data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{}};
