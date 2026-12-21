@@ -29,7 +29,7 @@
 </style>
 </head>
 <body class="text-slate-800">
-<header class="text-white" style="background:linear-gradient(135deg,#14532d,#2e7d4f)">
+<header class="text-white" style="background:linear-gradient(135deg,#5f7f5a,#87a87d)">
  <div class="max-w-3xl mx-auto px-4 py-6 text-center">
   <div class="text-4xl mb-1">🏛️</div>
   <h1 class="text-2xl font-black">مالية عمارة رقم 11</h1>
@@ -224,7 +224,7 @@ function statusBadge(bal){
 }
 
 function render(){
- const _bb=buildingBalance();const _el=document.getElementById('buildingBalance');_el.textContent=fmt(_bb);_el.style.color=_bb<0?'#f87171':'#4ade80';
+ const _bb=buildingBalance();const _el=document.getElementById('buildingBalance');_el.textContent=fmt(_bb);_el.style.color=_bb<0?'#ff5a5a':'#ffffff';
  const logged=!!session;
  document.getElementById('loginCard').classList.toggle('hidden',logged);
  document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
