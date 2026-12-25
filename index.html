@@ -185,7 +185,7 @@ function authErrorText(e){
  if(code.includes('too-many-requests')) return 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.';
  return 'الرمز غير صحيح. تحقق من الرمز وحاول مرة أخرى.';
 }
-const PLANNED=[['راتب الحارس',1000],['فواتير الكهرباء',350],['صيانة المصعد',240],['النظافة',200],['الغاز',174],['صيانة عامة',36]];
+const PLANNED=[['راتب الحارس',1000],['فواتير الكهرباء',350],['صيانة المصعد',240],['النظافة',200],['الغاز',174],['صيانة عامة',26]];
 const CLIENT_ID=Math.random().toString(36).slice(2);
 let loginMode='owner', session=null; // {role:'admin'} | {role:'owner',apt:n}
 let data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{}};
