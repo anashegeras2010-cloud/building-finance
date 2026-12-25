@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>window.FIREBASE_CONFIG = {
       apiKey: "AIzaSyDYIRZNp6cAZySISq59PDi_aheFB32S2Ns",
       authDomain: "building-clean.firebaseapp.com",
@@ -165,8 +166,25 @@
 <div id="toast" class="hidden fixed bottom-5 inset-x-4 z-50 text-center"><span id="toastText" class="inline-block bg-[#14532d] text-white font-black px-5 py-3 rounded-2xl shadow-xl"></span></div>
 
 <script>
-const ADMIN_PIN='169612';
-const APT_PINS={"1": "5834", "2": "8923", "3": "8956", "4": "3825", "5": "7075", "6": "3182", "7": "1542", "8": "2877", "9": "6909", "10": "9962"};
+// Firebase Authentication: الرمز يُتحقق منه خادمياً، ولا رموز داخل الكود
+const AUTH_PREFIX='B11!xQ7#mZ2@kR9-';
+let syncStarted=false;
+function emailForApt(n){return 'apt'+n+'@building11.app';}
+function sessionFromEmail(email){
+ if(email==='admin@building11.app') return {role:'admin'};
+ const mm=/^apt(\d+)@building11\.app$/.exec(email||'');
+ return mm?{role:'owner',apt:Number(mm[1])}:null;
+}
+async function signInWithPin(email,pin){
+ await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+ return firebase.auth().signInWithEmailAndPassword(email,AUTH_PREFIX+pin);
+}
+function authErrorText(e){
+ const code=(e&&e.code)||'';
+ if(code.includes('network')) return 'تعذر الاتصال بالإنترنت. تحقق من الاتصال وحاول مرة أخرى.';
+ if(code.includes('too-many-requests')) return 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.';
+ return 'الرمز غير صحيح. تحقق من الرمز وحاول مرة أخرى.';
+}
 const PLANNED=[['راتب الحارس',1000],['فواتير الكهرباء',350],['صيانة المصعد',240],['النظافة',200],['الغاز',174],['صيانة عامة',36]];
 const CLIENT_ID=Math.random().toString(36).slice(2);
 let loginMode='owner', session=null; // {role:'admin'} | {role:'owner',apt:n}
@@ -225,7 +243,7 @@ function statusBadge(bal){
 }
 
 function render(){
- const _bb=buildingBalance();const _el=document.getElementById('buildingBalance');_el.textContent=fmt(_bb);_el.style.color=_bb<0?'#ff5a5a':'#ffffff';
+ const _bb=buildingBalance();const _el=document.getElementById('buildingBalance');_el.textContent=session?fmt(_bb):'—';_el.style.color=_bb<0?'#ff5a5a':'#ffffff';
  const logged=!!session;
  document.getElementById('loginCard').classList.toggle('hidden',logged);
  document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
@@ -298,24 +316,26 @@ function setLoginMode(m){
  document.getElementById('tabOwner').className='btn '+(m==='owner'?'bg-[#14532d] text-white':'bg-slate-100 text-slate-700');
  document.getElementById('tabAdmin').className='btn '+(m==='admin'?'bg-[#14532d] text-white':'bg-slate-100 text-slate-700');
 }
-function doLogin(e){
+async function doLogin(e){
  e.preventDefault();
  const pin=document.getElementById('loginPin').value.trim();
  const err=document.getElementById('loginError');
- if(loginMode==='admin'){
-  if(pin!==ADMIN_PIN){err.textContent='رمز المدير غير صحيح.';err.classList.remove('hidden');return;}
-  session={role:'admin'};
- } else {
-  const apt=Number(document.getElementById('loginApt').value);
-  if(pin!==APT_PINS[apt]){err.textContent='الرمز غير صحيح لهذه الشقة.';err.classList.remove('hidden');return;}
-  session={role:'owner',apt};
+ const email=loginMode==='admin'?'admin@building11.app':emailForApt(Number(document.getElementById('loginApt').value));
+ try{
+  await signInWithPin(email,pin);
+ }catch(ex){
+  err.textContent=authErrorText(ex);err.classList.remove('hidden');return;
  }
  err.classList.add('hidden'); document.getElementById('loginPin').value='';
- try{localStorage.setItem('finance_session',JSON.stringify(session));}catch(e){}
- render(); toast('تم تسجيل الدخول بنجاح');
+ toast('تم تسجيل الدخول بنجاح');
 }
-function logout(){session=null;try{localStorage.removeItem('finance_session');}catch(e){}render();}
-function push(path,val){ if(!dbRef) return Promise.reject(new Error('offline')); return dbRef.child(path).set(val); }
+async function logout(){
+ session=null;
+ try{await firebase.auth().signOut();}catch(e){}
+ try{localStorage.removeItem('finance_session');}catch(e){}
+ render();
+}
+function push(path,val){ if(!dbRef||!firebase.auth().currentUser) return Promise.reject(new Error('offline')); return dbRef.child(path).set(val); }
 function previewPhoto(input,labelId){document.getElementById(labelId).textContent=input.files[0]?'✓ '+input.files[0].name:'';}
 function compressPhoto(file){return new Promise(res=>{if(!file)return res('');
  const img=new Image();const url=URL.createObjectURL(file);
@@ -355,7 +375,7 @@ function addPlannedExpenses(){
  const t=new Date().toISOString().slice(0,10);
  PLANNED.forEach(([n,a],i)=>push('expenses/e'+Date.now()+'_'+i,{category:n,amount:a,date:t,note:'مصروف شهري'}));
  toast('تم تسجيل مصروفات الشهر ✓');}
-function delEntry(kind,id){ if(confirm('حذف هذا السجل؟')&&dbRef) dbRef.child(kind+'/'+id).remove(); }
+function delEntry(kind,id){ if(confirm('حذف هذا السجل؟')&&dbRef&&firebase.auth().currentUser) dbRef.child(kind+'/'+id).remove(); }
 function saveSettings(e){e.preventDefault();
  push('settings',{fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)});
  toast('تم حفظ الإعدادات ✓');}
@@ -396,12 +416,26 @@ function initDates(){const t=new Date().toISOString().slice(0,10);
  document.getElementById('loginApt').innerHTML=opts;
  document.getElementById('payApt').innerHTML=opts;
  initDates();
- try{const s=JSON.parse(localStorage.getItem('finance_session')||'null'); if(s&&(s.role==='admin'||s.role==='owner')) session=s;}catch(e){}
+ try{localStorage.removeItem('finance_session');}catch(e){}
  render();
  try{
-  firebase.initializeApp(window.FIREBASE_CONFIG);
-  dbRef=firebase.database().ref('buildingClean/finance');
-  dbRef.on('value',snap=>{const v=snap.val(); if(v){data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{},...v};} render();});
+  if(!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
+  firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
+  firebase.auth().onAuthStateChanged(user=>{
+   session=user?sessionFromEmail(user.email):null;
+   if(user&&session){
+    if(!syncStarted){
+     syncStarted=true;
+     dbRef=firebase.database().ref('buildingClean/finance');
+     dbRef.on('value',snap=>{const v=snap.val(); if(v){data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{},...v};} render();},err=>console.warn(err));
+    }
+   }else{
+    if(dbRef) dbRef.off();
+    dbRef=null; syncStarted=false;
+    data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{}};
+   }
+   render();
+  });
  }catch(e){console.warn(e);}
  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
  window.__isInstalledApp=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: minimal-ui)').matches||window.matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true||document.referrer.startsWith('android-app://')||!!localStorage.getItem('finance_installed');
