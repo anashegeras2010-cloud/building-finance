@@ -111,13 +111,14 @@
   <div class="card p-4">
    <h3 class="font-black mb-3">⚙️ الإعدادات</h3>
    <form onsubmit="saveSettings(event)" class="grid grid-cols-2 gap-2">
-    <div><label class="text-xs font-extrabold">الرسوم الشهرية لكل شقة</label><input id="setFee" type="number" min="0"></div>
+    <div><label class="text-xs font-extrabold">الرسوم الموحدة الاحتياطية (لا تُستخدم عند وجود رسوم خاصة)</label><input id="setFee" type="number" min="0"></div>
     <div><label class="text-xs font-extrabold">شهر بدء الاحتساب</label><input id="setStart" type="month"></div>
     <div><label class="text-xs font-extrabold">رصيد افتتاحي للعمارة</label><input id="setOpening" type="number"></div>
     <button class="btn bg-[#14532d] text-white self-end">حفظ الإعدادات</button>
    </form>
    <div class="mt-4">
     <label class="text-xs font-extrabold">رسوم خاصة لكل شقة حسب المساحة (اتركها فارغة للرسوم الموحدة)</label>
+    <div class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 mt-2">المديونيات الحالية تُحسب بالرسوم الخاصة: 205 ريالات لشقق 1–8، و175 ريالاً لشقتي 9 و10، والمجموع 1,990 ريالاً شهرياً. الرسوم الموحدة أعلاه احتياطية فقط ولا تُستخدم ما دامت الرسوم الخاصة موجودة.</div>
     <div id="feesList" class="grid grid-cols-2 gap-2 mt-2"></div>
     <button class="btn w-full bg-slate-100 mt-2" onclick="saveFees()">حفظ الرسوم الخاصة</button>
    </div>
