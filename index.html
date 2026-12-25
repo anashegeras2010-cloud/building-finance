@@ -378,7 +378,8 @@ function addPlannedExpenses(){
  toast('تم تسجيل مصروفات الشهر ✓');}
 function delEntry(kind,id){ if(confirm('حذف هذا السجل؟')&&dbRef&&firebase.auth().currentUser) dbRef.child(kind+'/'+id).remove(); }
 function saveSettings(e){e.preventDefault();
- push('settings',{fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)});
+ if(!dbRef||!firebase.auth().currentUser){toast('غير متصل، سجّل الدخول وحاول مرة أخرى');return;}
+ dbRef.child('settings').update({fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)});
  toast('تم حفظ الإعدادات ✓');}
 function saveFees(){
  const fees={}; document.querySelectorAll('[data-fee-apt]').forEach(inp=>{if(inp.value!=='')fees[inp.dataset.feeApt]=Number(inp.value);});
