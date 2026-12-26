@@ -293,16 +293,28 @@ function renderPlanned(){
   const pct=budget>0?Math.min(100,Math.round(sp/budget*100)):(sp>0?100:0);
   const bar=sp>budget?'bg-[#e5989b]':(pct>=85?'bg-[#e5c07b]':'bg-[#8fd0a8]');
   return `<div class="bg-slate-50 rounded-2xl px-3 py-2">
-   <div class="flex justify-between items-center gap-2"><span class="font-black">${name} <span class="text-[11px] text-slate-500 font-bold">رسومه ${fmt(budget)}</span></span>${budgetBadge(budget,sp)}</div>
-   <div class="text-[11px] text-slate-500 font-bold mt-1"><span>المستهلك: <b class="${sp>budget?'text-red-700':'text-slate-700'}">${fmt(sp)}</b></span></div>
-   <div class="h-2 bg-slate-200 rounded-full mt-1 overflow-hidden"><div class="h-full ${bar} rounded-full" style="width:${pct}%"></div></div>
+   <div class="flex justify-between items-center gap-2">
+    <div class="min-w-0">
+     <div class="font-black">${name}</div>
+     <div class="text-[11px] text-slate-500 font-bold mt-0.5">رسومه: ${fmt(budget)}</div>
+     <div class="text-[11px] text-slate-500 font-bold mt-0.5">المستهلك: <b class="${sp>budget?'text-red-700':'text-slate-700'}">${fmt(sp)}</b></div>
+    </div>
+    <div class="shrink-0 self-center">${budgetBadge(budget,sp)}</div>
+   </div>
+   <div class="h-2 bg-slate-200 rounded-full mt-2 overflow-hidden"><div class="h-full ${bar} rounded-full" style="width:${pct}%"></div></div>
   </div>`;
  };
  let html=PLANNED.map(([n,a])=>row(n,a,spent[n])).join('');
  if(other>0) html+=row('أخرى / غير مصنفة',0,other);
  html+=`<div class="rounded-2xl px-3 py-3 border border-amber-200 bg-amber-50">
-   <div class="flex justify-between items-center gap-2"><span class="font-black">الإجمالي الشهري <span class="text-[11px] text-slate-500 font-bold">رسومه ${fmt(totalBudget)}</span></span>${budgetBadge(totalBudget,totalSpent)}</div>
-   <div class="text-[11px] text-slate-600 font-bold mt-1"><span>المستهلك: <b class="${totalSpent>totalBudget?'text-red-700':'text-slate-800'}">${fmt(totalSpent)}</b></span></div>
+   <div class="flex justify-between items-center gap-2">
+    <div class="min-w-0">
+     <div class="font-black">الإجمالي الشهري</div>
+     <div class="text-[11px] text-slate-600 font-bold mt-0.5">رسومه: ${fmt(totalBudget)}</div>
+     <div class="text-[11px] text-slate-600 font-bold mt-0.5">المستهلك: <b class="${totalSpent>totalBudget?'text-red-700':'text-slate-800'}">${fmt(totalSpent)}</b></div>
+    </div>
+    <div class="shrink-0 self-center">${budgetBadge(totalBudget,totalSpent)}</div>
+   </div>
   </div>`;
  document.getElementById('plannedList').innerHTML=html;
 }
