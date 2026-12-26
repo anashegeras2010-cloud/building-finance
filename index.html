@@ -143,8 +143,17 @@
  </section>
 
  <section id="plannedCard" class="hidden card p-4">
-  <h3 class="font-black mb-3 w-full flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">📋</span> المصروفات الشهرية المتوقعة</h3>
-  <div id="plannedList" class="space-y-1 text-sm font-bold"></div>
+  <h3 class="font-black mb-3 w-full flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">📋</span> متابعة المصروفات الشهرية</h3>
+  <div class="flex items-center gap-2 mb-2">
+   <button type="button" class="btn bg-slate-100 !py-2 !px-3" onclick="shiftBudgetMonth(-1)" title="الشهر السابق">‹</button>
+   <input id="budgetMonth" type="month" class="flex-1 text-center font-black" onchange="setBudgetMonth(this.value)">
+   <button type="button" class="btn bg-slate-100 !py-2 !px-3" onclick="shiftBudgetMonth(1)" title="الشهر التالي">›</button>
+  </div>
+  <div class="flex gap-2 mb-3 text-[11px] font-black">
+   <span class="bg-emerald-600 text-white px-3 py-1 rounded-full">🟢 أخضر = متبقي / فائض</span>
+   <span class="bg-red-600 text-white px-3 py-1 rounded-full">🔴 أحمر = تجاوز / عجز</span>
+  </div>
+  <div id="plannedList" class="space-y-2 text-sm font-bold"></div>
  </section>
 
  <!-- المصروفات للجميع بعد الدخول -->
@@ -188,7 +197,8 @@ function authErrorText(e){
 }
 const PLANNED=[['راتب الحارس',1000],['فواتير الكهرباء',350],['صيانة المصعد',240],['النظافة',200],['الغاز',174],['صيانة عامة',26]];
 const CLIENT_ID=Math.random().toString(36).slice(2);
-let loginMode='owner', session=null; // {role:'admin'} | {role:'owner',apt:n}
+let loginMode='owner', session=null;
+let budgetMonth=new Date().toISOString().slice(0,7); // {role:'admin'} | {role:'owner',apt:n}
 let data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{}};
 let dbRef=null;
 
@@ -243,6 +253,54 @@ function statusBadge(bal){
  return `<span class="bg-emerald-600 text-white px-3 py-1 rounded-full text-xs font-black">مسدد كامل ✓</span>`;
 }
 
+
+function expenseCategory(e){
+ const names=PLANNED.map(x=>x[0]);
+ if(names.includes(e.category)) return e.category;
+ const txt=((e.category||'')+' '+(e.note||'')).trim();
+ if(/حارس/.test(txt)) return 'راتب الحارس';
+ if(/كهرب/.test(txt)) return 'فواتير الكهرباء';
+ if(/مصعد/.test(txt)) return 'صيانة المصعد';
+ if(/نظافة|تنظيف/.test(txt)) return 'النظافة';
+ if(/غاز/.test(txt)) return 'الغاز';
+ if(/صيانة/.test(txt)) return 'صيانة عامة';
+ return 'أخرى';
+}
+function setBudgetMonth(v){if(v){budgetMonth=v;renderPlanned();}}
+function shiftBudgetMonth(d){const[y,m]=budgetMonth.split('-').map(Number);const dt=new Date(y,m-1+d,1);budgetMonth=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');renderPlanned();}
+function budgetBadge(budget,spent){
+ const diff=budget-spent;
+ if(diff>=0) return `<span class="bg-emerald-600 text-white px-3 py-1 rounded-full text-xs font-black whitespace-nowrap">🟢 متبقي ${fmt(diff)}</span>`;
+ return `<span class="bg-red-600 text-white px-3 py-1 rounded-full text-xs font-black whitespace-nowrap">🔴 عجز ${fmt(-diff)}</span>`;
+}
+function renderPlanned(){
+ const input=document.getElementById('budgetMonth'); if(input&&input.value!==budgetMonth) input.value=budgetMonth;
+ const spent={}; PLANNED.forEach(([n])=>spent[n]=0); let other=0;
+ Object.values(data.expenses||{}).forEach(e=>{
+  if((e.date||'').slice(0,7)!==budgetMonth) return;
+  const c=expenseCategory(e), amt=Number(e.amount||0);
+  if(c==='أخرى') other+=amt; else spent[c]+=amt;
+ });
+ const row=(name,budget,sp)=>{
+  const pct=budget>0?Math.min(100,Math.round(sp/budget*100)):(sp>0?100:0);
+  const bar=sp>budget?'bg-red-500':(pct>=85?'bg-amber-500':'bg-emerald-500');
+  return `<div class="bg-slate-50 rounded-2xl px-3 py-2">
+   <div class="flex justify-between items-center gap-2"><span class="font-black">${name}</span>${budgetBadge(budget,sp)}</div>
+   <div class="flex justify-between text-[11px] text-slate-500 font-bold mt-1"><span>المستهلك: <b class="${sp>budget?'text-red-600':'text-slate-700'}">${fmt(sp)}</b></span><span>المتوقع: ${fmt(budget)}</span></div>
+   <div class="h-2 bg-slate-200 rounded-full mt-1 overflow-hidden"><div class="h-full ${bar} rounded-full" style="width:${pct}%"></div></div>
+  </div>`;
+ };
+ let html=PLANNED.map(([n,a])=>row(n,a,spent[n])).join('');
+ if(other>0) html+=row('أخرى / غير مصنفة',0,other);
+ const totalBudget=PLANNED.reduce((s,x)=>s+x[1],0);
+ const totalSpent=PLANNED.reduce((s,[n])=>s+spent[n],0)+other;
+ html+=`<div class="rounded-2xl px-3 py-3 border border-amber-200 bg-amber-50">
+   <div class="flex justify-between items-center gap-2"><span class="font-black">الإجمالي الشهري</span>${budgetBadge(totalBudget,totalSpent)}</div>
+   <div class="flex justify-between text-[11px] text-slate-600 font-bold mt-1"><span>المستهلك: <b class="${totalSpent>totalBudget?'text-red-600':'text-slate-800'}">${fmt(totalSpent)}</b></span><span>المتوقع: ${fmt(totalBudget)}</span></div>
+  </div>`;
+ document.getElementById('plannedList').innerHTML=html;
+}
+
 function render(){
  const _bb=buildingBalance();const _el=document.getElementById('buildingBalance');_el.textContent=session?fmt(_bb):'—';_el.style.color=_bb<0?'#ff5a5a':'#ffffff';
  const logged=!!session;
@@ -251,8 +309,7 @@ function render(){
  document.getElementById('expensesCard').classList.toggle('hidden',!logged);
  document.getElementById('printBtn').classList.toggle('hidden',!(logged&&session.role==='admin'));
  document.getElementById('plannedCard').classList.toggle('hidden',!logged);
- document.getElementById('plannedList').innerHTML=PLANNED.map(([n,a])=>`<div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${n}</span><span class="font-black">${fmt(a)}</span></div>`).join('')
-  +`<div class="flex justify-between rounded-xl px-3 py-2 border border-amber-200 bg-amber-50"><span>الإجمالي الشهري</span><span class="font-black">${fmt(PLANNED.reduce((s,x)=>s+x[1],0))}</span></div>`;
+ renderPlanned();
  document.getElementById('adminPanel').classList.toggle('hidden',!(logged&&session.role==='admin'));
  document.getElementById('ownerPanel').classList.toggle('hidden',!(logged&&session.role==='owner'));
  // المصروفات
