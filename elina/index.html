@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ELINA</title>
+<meta name="theme-color" content="#0f2a43">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ELINA">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>window.FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDYIRZNp6cAZySISq59PDi_aheFB32S2Ns",
+      authDomain: "building-clean.firebaseapp.com",
+      databaseURL: "https://building-clean-default-rtdb.firebaseio.com",
+      projectId: "building-clean",
+      storageBucket: "building-clean.firebasestorage.app",
+      messagingSenderId: "508747686374",
+      appId: "1:508747686374:web:d9b28440b5928be4fc7627"
+    };</script>
+<style>
+ body{font-family:'Tajawal',sans-serif;background:linear-gradient(180deg,#eef3f8,#f8fafc);min-height:100vh}
+ .gold{color:#c9a227}.card{background:#fff;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 6px 24px rgba(15,42,67,.06)}
+ input,select{border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;width:100%;font-weight:700;background:#fff}
+ input:focus,select:focus{outline:none;border-color:#c9a227}
+ .btn{border-radius:14px;padding:12px;font-weight:900;transition:.15s}.btn:active{transform:scale(.97)}
+ .hdr{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2772%27%20height%3D%2772%27%20viewBox%3D%270%200%2072%2072%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.16%27%20stroke-width%3D%271.5%27%3E%3Cpath%20d%3D%27M36%206%20L48%2024%20L66%2036%20L48%2048%20L36%2066%20L24%2048%20L6%2036%20L24%2024%20Z%27%2F%3E%3Ccircle%20cx%3D%2736%27%20cy%3D%2736%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M0%200%20L14%2014%20M72%200%20L58%2014%20M0%2072%20L14%2058%20M72%2072%20L58%2058%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),linear-gradient(135deg,#0f2a43,#1d4a73);background-size:72px 72px,cover}
+
+ .page{animation:pageIn .18s ease}
+ @keyframes pageIn{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+ .navBtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 6px;font-size:11px;font-weight:900;color:#64748b;background:none;border:none;cursor:pointer;font-family:'Tajawal',sans-serif}
+ .navBtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ .navBtn.active{color:#14532d}
+ .navBtn.active .navIco{background:#dcf2e3}
+ .navIco{display:flex;align-items:center;justify-content:center;width:44px;height:28px;border-radius:999px}
+ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
+</style>
+</head>
+<body class="text-slate-800">
+<header class="text-white hdr">
+ <div class="max-w-3xl mx-auto px-4 py-4 text-center">
+  <img src="icon.svg" alt="ELINA" class="w-16 h-16 mx-auto rounded-2xl">
+  <h1 class="font-black text-xl tracking-widest">ELINA</h1>
+  <p class="text-sm opacity-80 font-bold mt-1">إدارة رسوم الملاك والمصروفات</p>
+  <div class="mt-2 inline-block bg-white/10 border border-white/20 rounded-2xl px-5 py-3">
+   <div class="text-xs font-bold opacity-80">رصيد المشروع الحالي</div>
+   <div id="buildingBalance" style="font-family:Arial,Tajawal,sans-serif;font-size:1.8rem;font-weight:900;letter-spacing:.5px;line-height:1.2">—</div>
+  </div>
+ </div>
+</header>
+
+<main class="max-w-3xl mx-auto px-4 py-5 space-y-4 pb-24">
+
+ <!-- الدخول -->
+ <section id="authLoading" class="card p-5 text-center font-black text-slate-500">جارٍ التحقق من تسجيل الدخول…</section>
+ <section id="loginCard" class="card p-5 hidden">
+  <h2 class="font-black text-lg mb-3">تسجيل الدخول</h2>
+  <div class="grid grid-cols-2 gap-2 mb-4">
+   <button id="tabOwner" class="btn bg-[#14532d] text-white" onclick="setLoginMode('owner')">مالك شقة</button>
+   <button id="tabAdmin" class="btn bg-slate-100 text-slate-700" onclick="setLoginMode('admin')">المدير</button>
+  </div>
+  <form onsubmit="doLogin(event)" class="space-y-3">
+   <div id="aptSelectWrap">
+    <label class="text-sm font-extrabold">رقم الشقة</label>
+    <select id="loginApt"></select>
+   </div>
+   <div>
+    <label class="text-sm font-extrabold">الرمز السري</label>
+    <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="أدخل الرمز" required>
+   </div>
+   <p id="loginError" class="hidden text-red-600 font-bold text-sm"></p>
+   <button class="btn w-full text-white" style="background:linear-gradient(135deg,#c9a227,#a9871c)">دخول</button>
+  </form>
+ </section>
+
+ <!-- لوحة المدير -->
+ 
+ <!-- صفحات التنقل السفلي -->
+ <div id="page-home" class="page space-y-4 hidden">
+<div class="admin-only space-y-4">
+  <div class="grid grid-cols-2 gap-2 text-center">
+   <div class="card p-3" style="background:#f2f7fb"><div class="text-base font-black text-slate-600">💰 إجمالي المحصّل</div><div id="sumCollected" class="font-black text-emerald-700">—</div></div>
+   <div class="card p-3" style="background:#f2f7fb"><div class="text-base font-black text-slate-600">🧾 مديونيات الملاك</div><div id="sumDebts" class="font-black text-amber-600">—</div></div>
+   <div class="card p-3" style="background:#f2f7fb"><div class="text-base font-black text-slate-600 whitespace-nowrap">💸 إجمالي المصروفات</div><div id="sumExpenses" class="font-black text-red-600">—</div></div>
+   <div class="card p-3" style="background:#f2f7fb"><div id="sumDeficitLabel" class="text-base font-black text-slate-600">📉 العجز</div><div id="sumDeficit" class="font-black text-red-700">—</div></div>
+  </div>
+
+  <div class="card p-4">
+   <h3 class="font-black mb-3">حالة الشقق</h3>
+   <div id="aptList" class="grid grid-cols-2 gap-2"></div>
+  </div>
+</div>
+
+<div class="owner-only space-y-4">
+  <div class="card p-5 text-center">
+   <div id="ownerTitle" class="font-black text-xl"></div>
+   <div id="ownerStatus" class="mt-3"></div>
+  </div>
+  
+</div>
+
+ </div>
+ <div id="page-expenses" class="page space-y-4 hidden">
+<section id="plannedCard" class="card p-4">
+  <h3 class="font-black mb-3 w-full flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">📋</span> مصروفات الشهر</h3>
+  <div class="flex items-center gap-2 mb-2">
+   <button type="button" class="btn bg-slate-100 !py-2 !px-3" onclick="shiftBudgetMonth(-1)" title="الشهر السابق">‹</button>
+   <input id="budgetMonth" type="month" class="flex-1 text-center font-black" onchange="setBudgetMonth(this.value)">
+   <button type="button" class="btn bg-slate-100 !py-2 !px-3" onclick="shiftBudgetMonth(1)" title="الشهر التالي">›</button>
+  </div>
+  <div id="budgetViewOnly" class="hidden text-[11px] font-black text-slate-600 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 mb-2">👁️ للاطلاع فقط — يمكنك التنقل بين الشهور، والتعديل للمدير فقط</div>
+  <div id="plannedList" class="space-y-2 text-sm font-bold"></div>
+ </section>
+
+ <!-- المصروفات للجميع بعد الدخول -->
+ 
+<div class="admin-only space-y-4">
+<div class="card p-4">
+   <h3 class="font-black mb-3">➖ تسجيل مصروف</h3>
+   <form onsubmit="addExpense(event)" class="grid grid-cols-2 gap-2">
+    <input id="expCategory" placeholder="بند المصروف (اكتبه بنفسك)" required>
+    <input id="expAmount" type="number" min="1" placeholder="المبلغ (ر.س)" required>
+    <input id="expDate" type="date" required>
+    <input id="expNote" placeholder="ملاحظات">
+    <label class="col-span-2 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-red-300 bg-red-50 py-3 font-extrabold text-red-800 cursor-pointer">📎 إرفاق صورة الفاتورة / الإيصال (اختياري)<input id="expPhoto" type="file" accept="image/*" class="hidden" onchange="previewPhoto(this,'expPhotoName')"><span id="expPhotoName" class="text-xs"></span></label>
+    <button class="btn col-span-2 bg-red-700 text-white">حفظ المصروف</button>
+   </form>
+  </div>
+
+  
+</div>
+
+<section id="expensesCard" class="card p-4">
+  <div class="flex justify-between items-center mb-2"><h3 class="font-black flex-1 flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">💸</span> مصروفات العمارة</h3></div>
+  <div id="expensesList" class="space-y-1 text-sm font-bold"></div>
+ </section>
+
+ 
+ </div>
+ <div id="page-payments" class="page space-y-4 hidden">
+<div class="admin-only space-y-4">
+<div class="card p-4">
+   <h3 class="font-black mb-3">➕ تسجيل دفعة مالك</h3>
+   <form onsubmit="addPayment(event)" class="grid grid-cols-2 gap-2">
+    <select id="payApt"></select>
+    <input id="payAmount" type="number" min="1" placeholder="المبلغ (ر.س)" required>
+    <input id="payDate" type="date" required>
+    <input id="payNote" placeholder="ملاحظة (اختياري)">
+    <label class="col-span-2 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50 py-3 font-extrabold text-emerald-800 cursor-pointer">📎 إرفاق صورة إيصال السداد (اختياري)<input id="payPhoto" type="file" accept="image/*" class="hidden" onchange="previewPhoto(this,'payPhotoName')"><span id="payPhotoName" class="text-xs"></span></label>
+    <button class="btn col-span-2 bg-emerald-700 text-white">حفظ الدفعة</button>
+   </form>
+  </div>
+
+  
+</div>
+
+  <div class="admin-only card p-4">
+   <h3 class="font-black mb-2">دفعات الملاك</h3>
+   <div id="adminPaymentsList" class="space-y-1 text-sm font-bold"></div>
+  </div>
+<div class="owner-only space-y-4">
+<div class="card p-4">
+   <h3 class="font-black mb-2">دفعاتي</h3>
+   <div id="ownerPayments" class="space-y-1 text-sm font-bold"></div>
+  </div>
+
+</div>
+
+ </div>
+ <div id="page-report" class="page space-y-4 hidden">
+  <div class="card p-4">
+   <h3 class="font-black mb-3">تقرير المالية</h3>
+   <div id="reportSummary" class="space-y-1 text-sm font-bold mb-3"></div>
+   <button id="printBtn" class="btn w-full bg-[#14532d] text-white" onclick="printReport()">🖨️ طباعة التقرير</button>
+   <p class="text-[11px] font-bold text-slate-500 mt-2">يشمل التقرير حالة الشقق، تفصيل المستحق بالأشهر، مصروفات الشهر المختار مجمعة حسب البند، المصروفات ودفعات الملاك.</p>
+  </div>
+ </div>
+ <div id="page-settings" class="page space-y-4 hidden">
+<div class="card p-4">
+   <h3 class="font-black mb-3">⚙️ الإعدادات</h3>
+   <form onsubmit="saveSettings(event)" class="grid grid-cols-2 gap-2">
+    <div><label class="text-xs font-extrabold">الرسوم الشهرية لكل شقة (موحدة للجميع)</label><input id="setFee" type="number" min="0"></div>
+    <div><label class="text-xs font-extrabold">شهر بدء الاحتساب</label><input id="setStart" type="month"></div>
+    <div><label class="text-xs font-extrabold">رصيد افتتاحي للعمارة</label><input id="setOpening" type="number"></div>
+    <button class="btn bg-[#14532d] text-white self-end">حفظ الإعدادات</button>
+   </form>
+   <div class="mt-4">
+    <label class="text-xs font-extrabold">الأرقام السرية للشقق (للمدير فقط)</label>
+    <div id="pinsList" class="space-y-1 mt-2 text-sm font-bold"></div>
+    <button class="btn w-full bg-slate-100 mt-2" onclick="loadPins()">عرض الأرقام السرية</button>
+   </div>
+   <div class="mt-4">
+    <label class="text-xs font-extrabold">أسماء الملاك (اختياري، مستقبلًا الاسم الثلاثي)</label>
+    <div id="namesList" class="grid grid-cols-2 gap-2 mt-2"></div>
+    <button class="btn w-full bg-slate-100 mt-2" onclick="saveNames()">حفظ الأسماء</button>
+   </div>
+  </div>
+ </div>
+
+ <button id="logoutBtn" class="hidden btn w-full bg-white border border-slate-200" onclick="logout()">تسجيل الخروج</button>
+</main>
+
+<nav id="bottomNav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,42,67,.08)]" style="padding-bottom:env(safe-area-inset-bottom)">
+ <div id="bottomNavInner" class="max-w-3xl mx-auto flex"></div>
+</nav>
+
+
+<div id="aptModal" class="hidden fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)this.classList.add('hidden')">
+ <div class="bg-white rounded-3xl w-full max-w-md max-h-[85vh] overflow-auto p-5">
+  <div class="flex justify-between items-center mb-1"><h3 id="aptModalTitle" class="font-black text-lg"></h3><button class="text-slate-400 text-xl font-black" onclick="document.getElementById('aptModal').classList.add('hidden')">✕</button></div>
+  <div id="aptModalStatus" class="text-sm font-bold text-slate-500 mb-3"></div>
+  <div id="aptModalPays" class="space-y-1 text-sm font-bold"></div>
+ </div>
+</div>
+<div id="photoModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onclick="this.classList.add('hidden')"><img id="photoModalImg" class="max-w-full max-h-full rounded-2xl shadow-2xl"></div>
+<div id="toast" class="hidden fixed inset-x-4 z-50" style="bottom:calc(96px + env(safe-area-inset-bottom)) text-center"><span id="toastText" class="inline-block bg-[#14532d] text-white font-black px-5 py-3 rounded-2xl shadow-xl"></span></div>
+
+<script>
+// Firebase Authentication: الرمز يُتحقق منه خادمياً، ولا رموز داخل الكود
+const AUTH_PREFIX='ELINA!vR4#nT8@wK3-';
+const APT_COUNT=14;
+let syncStarted=false;
+let authChecked=false; // لا تظهر شاشة الرمز قبل استعادة الجلسة المحفوظة
+function emailForApt(n){return 'apt'+n+'@elina.app';}
+function sessionFromEmail(email){
+ if(email==='admin@elina.app') return {role:'admin'};
+ const mm=/^apt(\d+)@elina\.app$/.exec(email||'');
+ return mm?{role:'owner',apt:Number(mm[1])}:null;
+}
+async function signInWithPin(email,pin){
+ await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+ return firebase.auth().signInWithEmailAndPassword(email,AUTH_PREFIX+pin);
+}
+function authErrorText(e){
+ const code=(e&&e.code)||'';
+ if(code.includes('network')) return 'تعذر الاتصال بالإنترنت. تحقق من الاتصال وحاول مرة أخرى.';
+ if(code.includes('too-many-requests')) return 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.';
+ return 'الرمز غير صحيح. تحقق من الرمز وحاول مرة أخرى.';
+}
+const CLIENT_ID=Math.random().toString(36).slice(2);
+let loginMode='owner', session=null;
+let budgetMonth=new Date().toISOString().slice(0,7); // {role:'admin'} | {role:'owner',apt:n}
+let data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{}};
+let dbRef=null;
+
+function fmt(n){return Number(n||0).toLocaleString('ar-SA')+' ر.س';}
+function toast(m){const t=document.getElementById('toast');document.getElementById('toastText').textContent=m;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2600);}
+function monthsDue(){
+ const s=data.settings.startMonth; if(!s) return 0;
+ const [y,m]=s.split('-').map(Number); const now=new Date();
+ return Math.max(0,(now.getFullYear()-y)*12+(now.getMonth()+1-m)+1);
+}
+function aptPaid(n){return Object.values(data.payments||{}).filter(p=>Number(p.apt)===n).reduce((a,p)=>a+Number(p.amount||0),0);}
+function aptFee(n){return Number(data.settings.fee||0);}
+function aptCalc(n){
+ const fee=aptFee(n), s=data.settings.startMonth;
+ if(!s||!fee) return {remaining:0,surplus:aptPaid(n)};
+ const [sy,sm]=s.split('-').map(Number); const now=new Date();
+ const dueKeys=[]; let y=sy,m=sm;
+ while(y<now.getFullYear()||(y===now.getFullYear()&&m<=now.getMonth()+1)){dueKeys.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++;}}
+ const paidByMonth={};
+ Object.values(data.payments||{}).filter(p=>Number(p.apt)===n).forEach(p=>{
+   let k=(p.date||'').slice(0,7); if(!k||k<dueKeys[0]) k=dueKeys[0];
+   paidByMonth[k]=(paidByMonth[k]||0)+Number(p.amount||0);
+ });
+ // الفائض منفصل ولا يخصم من شهر لاحق، لكن الدفعة المتأخرة تسدد أقدم شهر متبقٍ أولًا
+ const remainingByMonth={}; let surplus=0;
+ dueKeys.forEach(k=>{
+  let pay=paidByMonth[k]||0;
+  for(const old of dueKeys){ if(old>=k||pay<=0) break; const rem=remainingByMonth[old]||0; const use=Math.min(pay,rem); remainingByMonth[old]=rem-use; pay-=use; }
+  if(pay>=fee){ remainingByMonth[k]=0; surplus+=pay-fee; } else { remainingByMonth[k]=fee-pay; }
+ });
+ Object.keys(paidByMonth).forEach(k=>{if(!dueKeys.includes(k)) surplus+=paidByMonth[k];});
+ const remaining=Object.values(remainingByMonth).reduce((a,x)=>a+x,0);
+ return {remaining,surplus,remainingByMonth};
+}
+function aptBalance(n){const c=aptCalc(n); return c.remaining>0?-c.remaining:c.surplus;} // المتبقي والفائض منفصلان، الفائض لا يخصم من الشهر التالي
+function aptSurplus(n){return aptCalc(n).surplus;}
+function aptRemaining(n){return aptCalc(n).remaining;}
+function totalPayments(){return Object.values(data.payments||{}).reduce((a,p)=>a+Number(p.amount||0),0);}
+function totalExpenses(){return Object.values(data.expenses||{}).reduce((a,e)=>a+Number(e.amount||0),0);}
+function buildingBalance(){return Number(data.settings.opening||0)+totalPayments()-totalExpenses();}
+function aptFloorLabel(n){return 'شقة رقم '+n;}
+function aptLabel(n){const nm=(data.names||{})[n];return aptFloorLabel(n)+(nm?' — '+nm:'');}
+function statusBadges(n){
+ const c=aptCalc(n); let h='';
+ if(c.remaining>0) h+=`<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-[11px] font-black">المتبقي عليه ${fmt(c.remaining)}</span> `;
+ else h+=`<span class="bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-full text-[11px] font-black">مسدد ✓</span> `;
+ if(c.surplus>0) h+=`<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[11px] font-black">له فائض ${fmt(c.surplus)}</span>`;
+ return h;
+}
+function statusBadge(bal){
+ if(bal>0) return `<span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-black">فائض ${fmt(bal)}</span>`;
+ if(bal<0) return `<span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-black">عليه ${fmt(-bal)}</span>`;
+ return `<span class="bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-3 py-1 rounded-full text-xs font-black">مسدد كامل ✓</span>`;
+}
+
+
+function setBudgetMonth(v){if(v){budgetMonth=v;renderPlanned();}}
+function shiftBudgetMonth(d){const[y,m]=budgetMonth.split('-').map(Number);const dt=new Date(y,m-1+d,1);budgetMonth=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');renderPlanned();}
+function monthExpenseData(month){
+ const byItem={}; let total=0;
+ Object.values(data.expenses||{}).forEach(e=>{
+  if((e.date||'').slice(0,7)!==month) return;
+  const item=(e.category||e.note||'أخرى').trim()||'أخرى'; const amt=Number(e.amount||0);
+  byItem[item]=(byItem[item]||0)+amt; total+=amt;
+ });
+ return {byItem,total};
+}
+function renderPlanned(){
+ const input=document.getElementById('budgetMonth'); if(input&&input.value!==budgetMonth) input.value=budgetMonth;
+ const {byItem,total}=monthExpenseData(budgetMonth);
+ const items=Object.entries(byItem).sort((a,b)=>b[1]-a[1]);
+ let html=items.length?items.map(([name,amt])=>`<div class="bg-slate-50 rounded-2xl px-3 py-2 flex justify-between items-center gap-2"><div class="font-black">${name}</div><div class="font-black text-red-700">${fmt(amt)}</div></div>`).join('')
+  :'<p class="text-slate-400">لا توجد مصروفات مسجلة في هذا الشهر بعد.</p>';
+ html+=`<div class="rounded-2xl px-3 py-3 border border-amber-200 bg-amber-50 flex justify-between items-center gap-2"><div class="font-black">إجمالي مصروفات الشهر</div><div class="font-black text-red-700">${fmt(total)}</div></div>`;
+ document.getElementById('plannedList').innerHTML=html;
+}
+
+let currentTab='home';
+const NAV_ICONS={
+ home:'<svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h3a1 1 0 0 1 1 1v11"/><path d="M2.5 21h19"/><path d="M7.5 7h2M11 7h2M7.5 11h2M11 11h2"/><path d="M10 21v-3.5h2.5V21"/></svg>',
+ expenses:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21z"/><path d="M9 8h6M9 12h6"/><path d="M9 16h3.5"/></svg>',
+ payments:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><path d="M6 15.5h4"/></svg>',
+ report:'<svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/><path d="M7.5 9.5 12 6l4.5 2.5"/></svg>',
+ settings:'<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>'
+};
+function navTabs(){
+ if(!session) return [];
+ return session.role==='admin'
+  ? [['home','الرئيسية'],['expenses','المصروفات'],['payments','المدفوعات'],['report','التقرير'],['settings','الإعدادات']]
+  : [['home','الرئيسية'],['expenses','المصروفات'],['payments','مدفوعاتي']];
+}
+function showPage(tab){
+ const tabs=navTabs().map(t=>t[0]);
+ if(!tabs.includes(tab)) tab='home';
+ currentTab=tab;
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!=='page-'+tab));
+ document.querySelectorAll('.navBtn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ window.scrollTo({top:0,behavior:'instant'});
+}
+function applyNav(){
+ const logged=!!session;
+ document.getElementById('bottomNav').classList.toggle('hidden',!logged);
+ document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
+ document.querySelectorAll('.admin-only').forEach(el=>el.classList.toggle('hidden',!(logged&&session.role==='admin')));
+ document.querySelectorAll('.owner-only').forEach(el=>el.classList.toggle('hidden',!(logged&&session.role==='owner')));
+ if(!logged){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));return;}
+ document.getElementById('bottomNavInner').innerHTML=navTabs().map(([id,label])=>
+  `<button type="button" class="navBtn" data-tab="${id}" onclick="showPage('${id}')"><span class="navIco">${NAV_ICONS[id]}</span>${label}</button>`).join('');
+ showPage(currentTab);
+}
+
+function render(){
+ const _bb=buildingBalance();const _el=document.getElementById('buildingBalance');_el.textContent=session?fmt(_bb):'—';_el.style.color=_bb<0?'#ff5a5a':'#ffffff';
+ const logged=!!session;
+ document.getElementById('authLoading').classList.toggle('hidden',authChecked);
+ document.getElementById('loginCard').classList.toggle('hidden',logged||!authChecked);
+ document.getElementById('budgetViewOnly').classList.toggle('hidden',!(logged&&session.role==='owner'));
+ renderPlanned();
+ applyNav();
+ // المصروفات
+ const exps=Object.entries(data.expenses||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+ const byMonth={};
+ exps.forEach(([id,e])=>{const k=(e.date||'').slice(0,7)||'بدون تاريخ';(byMonth[k]=byMonth[k]||[]).push([id,e]);});
+ const monthName=k=>{if(k==='بدون تاريخ')return k;const[y,m]=k.split('-');return new Date(y,m-1,1).toLocaleDateString('ar-SA',{month:'long',year:'numeric'});};
+ document.getElementById('expensesList').innerHTML=exps.length?Object.keys(byMonth).sort().reverse().map(k=>{
+  const items=byMonth[k], tot=items.reduce((s,[,e])=>s+Number(e.amount||0),0);
+  return `<details class="bg-slate-50 rounded-2xl border border-slate-200" ${k===Object.keys(byMonth).sort().reverse()[0]?'open':''}>
+   <summary class="flex justify-between items-center px-3 py-3 cursor-pointer font-black"><span>🗓️ ${monthName(k)}</span><span class="text-red-600">${fmt(tot)}</span></summary>
+   <div class="space-y-1 px-2 pb-2">${items.map(([id,e])=>`
+    <div class="flex justify-between items-center bg-white rounded-xl px-3 py-2">
+     <span class="flex items-center gap-2">${e.photo?`<img src="${e.photo}" onclick="viewPhoto('${id}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الفاتورة">`:''}<span>${e.category}${e.note?' — '+e.note:''} <span class="text-slate-400 text-xs">${e.date||''}</span></span></span>
+     <span class="text-red-600 font-black">${fmt(e.amount)}${session&&session.role==='admin'?` <button class="text-slate-400" onclick="delEntry('expenses','${id}')">✕</button>`:''}</span>
+    </div>`).join('')}</div></details>`;}).join(''):'<p class="text-slate-400">لا توجد مصروفات مسجلة بعد.</p>';
+ if(!logged) return;
+ if(session.role==='admin'){
+  document.getElementById('sumCollected').textContent=fmt(totalPayments());
+  document.getElementById('sumExpenses').textContent=fmt(totalExpenses());
+  let debts=0; for(let i=1;i<=APT_COUNT;i++){debts+=aptRemaining(i);}
+  document.getElementById('sumDebts').textContent=fmt(debts);
+  const deficit=totalExpenses()-totalPayments()-(data.settings.opening||0);
+  document.getElementById('sumDeficitLabel').textContent=deficit>0?'📉 العجز':'📈 الفائض';
+  const sd=document.getElementById('sumDeficit'); sd.textContent=fmt(Math.abs(deficit));
+  sd.className='font-black '+(deficit>0?'text-red-700':'text-emerald-700');
+  document.getElementById('aptList').innerHTML=Array.from({length:APT_COUNT},(_,k)=>k+1).map(n=>{
+   const c=aptCalc(n);
+   const cls=c.remaining>0?'border-red-200 bg-red-50':'border-emerald-200 bg-emerald-50';
+   const ownerName=((data.names||{})[n]||'').trim();
+   return `<div class="border ${cls} rounded-2xl px-2 py-2 text-center cursor-pointer active:scale-[.98] transition" onclick="openApt(${n})">
+    <div class="font-black text-sm leading-snug">${ownerName||('شقة رقم '+n)}</div>
+    <div class="text-[11px] text-slate-500 font-bold mt-0.5">دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))}</div>
+    <div class="mt-1.5 flex flex-wrap gap-1 justify-center">${statusBadges(n)}</div>
+   </div>`;}).join('');
+  document.getElementById('setFee').value=data.settings.fee||'';
+  document.getElementById('setStart').value=data.settings.startMonth||'';
+  document.getElementById('setOpening').value=data.settings.opening||0;
+  document.getElementById('namesList').innerHTML=Array.from({length:APT_COUNT},(_,k)=>k+1).map(n=>
+   `<input data-name-apt="${n}" placeholder="اسم مالك ${aptFloorLabel(n)}" value="${(data.names||{})[n]||''}">`).join('');
+  const allPays=Object.entries(data.payments||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  document.getElementById('adminPaymentsList').innerHTML=allPays.length?allPays.map(([pid,p])=>`
+   <div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2"><span class="flex items-center gap-2">${p.photo?`<img src="${p.photo}" onclick="viewPayPhoto('${pid}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الإيصال">`:''}<span>${aptLabel(p.apt)} <span class="text-slate-400 text-xs">${p.date||''}${p.note?' — '+p.note:''}</span></span></span><span class="text-emerald-700 font-black">${fmt(p.amount)} <button class="text-slate-400" onclick="delEntry('payments','${pid}')">✕</button></span></div>`).join('')
+   :'<p class="text-slate-400">لا توجد دفعات مسجلة بعد.</p>';
+  const bd=monthExpenseData(budgetMonth);
+  document.getElementById('reportSummary').innerHTML=
+   [['رصيد المشروع الحالي',fmt(buildingBalance())],['إجمالي المحصّل',fmt(totalPayments())],['مديونيات الملاك',fmt(debts)],['إجمالي المصروفات',fmt(totalExpenses())],['مصروفات '+budgetMonth,fmt(bd.total)]]
+   .map(([k,v])=>`<div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${k}</span><span class="font-black">${v}</span></div>`).join('');
+ } else {
+  const n=session.apt, bal=aptBalance(n);
+  document.getElementById('ownerTitle').textContent=aptLabel(n);
+  document.getElementById('ownerStatus').innerHTML=`
+   <div class="grid grid-cols-3 gap-2 text-center">
+    <div class="bg-slate-50 border border-slate-200 rounded-2xl py-3 px-1"><div class="text-xl">🧾</div><div class="text-[11px] font-bold text-slate-500 mt-1">الرسوم الشهرية</div><div class="font-black">${fmt(aptFee(n))}</div></div>
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl py-3 px-1"><div class="text-xl">📌</div><div class="text-[11px] font-bold text-slate-500 mt-1">المستحق عليك</div><div class="font-black">${fmt(monthsDue()*aptFee(n))}</div></div>
+    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl py-3 px-1"><div class="text-xl">✅</div><div class="text-[11px] font-bold text-slate-500 mt-1">دفعت</div><div class="font-black text-emerald-700">${fmt(aptPaid(n))}</div></div>
+   </div><div class="flex flex-wrap gap-2 justify-center mt-3">${statusBadges(n)}</div>`;
+  const pays=Object.entries(data.payments||{}).filter(([,p])=>Number(p.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  document.getElementById('ownerPayments').innerHTML=pays.length?pays.map(([pid,p])=>`
+   <div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2"><span class="flex items-center gap-2">${p.photo?`<img src="${p.photo}" onclick="viewPayPhoto('${pid}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الإيصال">`:''}<span>${p.date||''}${p.note?' — '+p.note:''}</span></span><span class="text-emerald-700 font-black">${fmt(p.amount)}</span></div>`).join('')
+   :'<p class="text-slate-400">لا توجد دفعات مسجلة بعد.</p>';
+ }
+}
+
+function setLoginMode(m){
+ loginMode=m;
+ document.getElementById('aptSelectWrap').classList.toggle('hidden',m==='admin');
+ document.getElementById('tabOwner').className='btn '+(m==='owner'?'bg-[#14532d] text-white':'bg-slate-100 text-slate-700');
+ document.getElementById('tabAdmin').className='btn '+(m==='admin'?'bg-[#14532d] text-white':'bg-slate-100 text-slate-700');
+}
+async function doLogin(e){
+ e.preventDefault();
+ const pin=document.getElementById('loginPin').value.trim();
+ const err=document.getElementById('loginError');
+ const email=loginMode==='admin'?'admin@elina.app':emailForApt(Number(document.getElementById('loginApt').value));
+ try{
+  await signInWithPin(email,pin);
+ }catch(ex){
+  err.textContent=authErrorText(ex);err.classList.remove('hidden');return;
+ }
+ err.classList.add('hidden'); document.getElementById('loginPin').value='';
+ toast('تم تسجيل الدخول بنجاح');
+}
+async function logout(){
+ session=null;
+ try{await firebase.auth().signOut();}catch(e){}
+ try{localStorage.removeItem('elina_session');}catch(e){}
+ render();
+}
+function push(path,val){ if(!dbRef||!firebase.auth().currentUser) return Promise.reject(new Error('offline')); return dbRef.child(path).set(val); }
+function requireAdmin(){ if(session&&session.role==='admin') return true; toast('هذا الإجراء للمدير فقط'); return false; }
+function previewPhoto(input,labelId){document.getElementById(labelId).textContent=input.files[0]?'✓ '+input.files[0].name:'';}
+function compressPhoto(file){return new Promise(res=>{if(!file)return res('');
+ const img=new Image();const url=URL.createObjectURL(file);
+ img.onload=()=>{const max=1000;const s=Math.min(1,max/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  res(c.toDataURL('image/jpeg',0.72));};
+ img.onerror=()=>res('');img.src=url;});}
+function openApt(n){ if(!requireAdmin())return;
+ document.getElementById('aptModalTitle').textContent=aptLabel(n);
+ document.getElementById('aptModalStatus').innerHTML=`رسومه ${fmt(aptFee(n))}/شهر — دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))} &nbsp; ${statusBadges(n)}`;
+ const pays=Object.entries(data.payments||{}).filter(([,x])=>Number(x.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+ document.getElementById('aptModalPays').innerHTML=pays.length?pays.map(([pid,x])=>`
+  <div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2">
+   <span class="flex items-center gap-2">${x.photo?`<img src="${x.photo}" onclick="viewPayPhoto('${pid}')" class="w-11 h-11 rounded-lg object-cover border cursor-pointer" title="عرض الإيصال">`:''}<span>${x.date||''}${x.note?' — '+x.note:''}</span></span>
+   <span class="text-emerald-700 font-black">${fmt(x.amount)} <button class="text-slate-400" onclick="delEntry('payments','${pid}');setTimeout(()=>openApt(${n}),400)">✕</button></span>
+  </div>`).join(''):'<p class="text-slate-400">لا توجد دفعات مسجلة لهذه الشقة بعد.</p>';
+ document.getElementById('aptModal').classList.remove('hidden');}
+function viewPayPhoto(id){const e=(data.payments||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
+function viewPhoto(id){const e=(data.expenses||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
+async function addPayment(e){e.preventDefault(); if(!requireAdmin())return;
+ const file=document.getElementById('payPhoto').files[0];
+ const photo=await compressPhoto(file);
+ if(file&&!photo){toast('تعذر قراءة صورة الإيصال، جرّب صورة أخرى');return;}
+ const id='p'+Date.now();
+ try{ await push('payments/'+id,{apt:Number(document.getElementById('payApt').value),amount:Number(document.getElementById('payAmount').value),date:document.getElementById('payDate').value,note:document.getElementById('payNote').value.trim(),photo}); }catch(err){toast('لم تُحفظ الدفعة، تحقق من الاتصال وحاول مرة أخرى');return;}
+ e.target.reset();document.getElementById('payPhotoName').textContent=''; initDates(); toast('تم تسجيل الدفعة ✓');}
+async function addExpense(e){e.preventDefault(); if(!requireAdmin())return;
+ const file=document.getElementById('expPhoto').files[0];
+ const photo=await compressPhoto(file);
+ if(file&&!photo){toast('تعذر قراءة صورة الفاتورة، جرّب صورة أخرى');return;}
+ const id='e'+Date.now();
+ try{ await push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:Number(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim(),photo}); }catch(err){toast('لم يُحفظ المصروف، تحقق من الاتصال وحاول مرة أخرى');return;}
+ e.target.reset();document.getElementById('expPhotoName').textContent=''; initDates(); toast('تم تسجيل المصروف ✓');}
+function delEntry(kind,id){ if(!requireAdmin())return; if(confirm('حذف هذا السجل؟')&&dbRef&&firebase.auth().currentUser) dbRef.child(kind+'/'+id).remove(); }
+function saveSettings(e){e.preventDefault(); if(!requireAdmin())return;
+ if(!dbRef||!firebase.auth().currentUser){toast('غير متصل، سجّل الدخول وحاول مرة أخرى');return;}
+ dbRef.child('settings').update({fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)});
+ toast('تم حفظ الإعدادات ✓');}
+function saveNames(){ if(!requireAdmin())return;
+ const names={}; document.querySelectorAll('[data-name-apt]').forEach(inp=>{if(inp.value.trim())names[inp.dataset.nameApt]=inp.value.trim();});
+ push('names',names); toast('تم حفظ الأسماء ✓');}
+
+async function loadPins(){ if(!requireAdmin())return;
+ const el=document.getElementById('pinsList'); el.innerHTML='جارٍ التحميل…';
+ try{
+  const snap=await firebase.database().ref('elina/adminOnly/pins').once('value');
+  const pins=snap.val()||{};
+  const row=(label,val)=>`<div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2"><span>${label}</span><span class="flex items-center gap-2"><b dir="ltr">${val||'—'}</b><button class="text-slate-500" onclick="navigator.clipboard&&navigator.clipboard.writeText('${val||''}');toast('تم نسخ الرقم ✓')">نسخ</button></span></div>`;
+  el.innerHTML=row('المدير',pins.admin)+Array.from({length:APT_COUNT},(_,k)=>row('شقة رقم '+(k+1),pins['apt'+(k+1)])).join('');
+ }catch(e){el.innerHTML='تعذر تحميل الأرقام السرية.';}
+}
+function printReport(){ if(!requireAdmin())return;
+ const exps=Object.entries(data.expenses||{}).sort((a,b)=>(a[1].date||'').localeCompare(b[1].date||''));
+ const pays=Object.entries(data.payments||{}).sort((a,b)=>(a[1].date||'').localeCompare(b[1].date||''));
+ const rows=a=>a.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('');
+ const aptRows=Array.from({length:APT_COUNT},(_,k)=>k+1).map(n=>[aptLabel(n),fmt(aptFee(n)),fmt(aptPaid(n)),(aptRemaining(n)>0?'المتبقي عليه '+fmt(aptRemaining(n)):'مسدد ✓')+(aptSurplus(n)>0?' — له فائض '+fmt(aptSurplus(n)):'')]);
+ const monthNames=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+ const startParts=(data.settings.startMonth||'').split('-').map(Number);
+ const dueMonths=[];
+ if(startParts.length===2){let y=startParts[0],m=startParts[1]-1;const now=new Date();while(y<now.getFullYear()||(y===now.getFullYear()&&m<=now.getMonth())){dueMonths.push(monthNames[m]+' '+y);m++;if(m>11){m=0;y++;}}}
+ const bd=monthExpenseData(budgetMonth);
+ const [by,bm]=budgetMonth.split('-').map(Number);
+ const budgetMonthLabel=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][bm-1]+' '+by;
+ const budgetRows=Object.entries(bd.byItem).sort((a,b)=>b[1]-a[1]).map(([n,a])=>[n,fmt(a)]);
+ budgetRows.push(['<b>الإجمالي</b>','<b>'+fmt(bd.total)+'</b>']);
+ const detailRows=Array.from({length:APT_COUNT},(_,k)=>k+1).map(n=>[aptLabel(n),dueMonths.map(mn=>mn+': '+fmt(aptFee(n))).join('، '),fmt(monthsDue()*aptFee(n)),(aptRemaining(n)>0?'المتبقي عليه '+fmt(aptRemaining(n)):'مسدد ✓')+(aptSurplus(n)>0?' — له فائض '+fmt(aptSurplus(n)):'')]);
+ const w=window.open('','_blank');
+ w.document.write(`<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير ELINA</title>
+ <style>body{font-family:system-ui,sans-serif;padding:24px;color:#14532d}h1{text-align:center}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:right}th{background:#14532d;color:#fff}.sum{display:flex;gap:12px;flex-wrap:wrap}.sum div{border:1px solid #cbd5e1;border-radius:12px;padding:12px 16px;font-weight:bold}img{max-width:220px;border-radius:8px}</style></head><body>
+ <h1>تقرير ELINA</h1><p style="text-align:center">تاريخ التقرير: ${new Date().toLocaleDateString('ar-SA')}</p>
+ <div class="sum"><div>رصيد العمارة: ${fmt(buildingBalance())}</div><div>إجمالي المحصّل: ${fmt(totalPayments())}</div><div>إجمالي المصروفات: ${fmt(totalExpenses())}</div></div>
+ <h2>حالة الشقق</h2><table><tr><th>الشقة</th><th>الرسوم الشهرية</th><th>المدفوع</th><th>المتبقي عليه</th></tr>${rows(aptRows)}</table>
+ <h2>تفصيل المستحق بالأشهر</h2><table><tr><th>الشقة</th><th>الأشهر المستحقة</th><th>إجمالي المستحق</th><th>المتبقي عليه</th></tr>${rows(detailRows)}</table>
+ <h2>مصروفات الشهر حسب البند — ${budgetMonthLabel}</h2><table><tr><th>البند</th><th>المبلغ</th></tr>${rows(budgetRows)}</table>
+ <h2>المصروفات</h2><table><tr><th>التاريخ</th><th>البند</th><th>الملاحظة</th><th>المبلغ</th><th>الفاتورة</th></tr>${rows(exps.map(([,e])=>[e.date||'',e.category,e.note||'',fmt(e.amount),e.photo?'<img src="'+e.photo+'">':'—']))}</table>
+ <h2>دفعات الملاك</h2><table><tr><th>التاريخ</th><th>الشقة</th><th>الملاحظة</th><th>المبلغ</th><th>الإيصال</th></tr>${rows(pays.map(([,x])=>[x.date||'',aptLabel(x.apt),x.note||'',fmt(x.amount),x.photo?'<img src="'+x.photo+'">':'—']))}</table>
+ </body></html>`);
+ w.document.close(); setTimeout(()=>w.print(),600);
+}
+function initDates(){const t=new Date().toISOString().slice(0,10);
+ ['payDate','expDate'].forEach(id=>{const el=document.getElementById(id); if(el&&!el.value)el.value=t;});}
+
+(function init(){
+ const opts=Array.from({length:APT_COUNT},(_,k)=>`<option value="${k+1}">${aptFloorLabel(k+1)}</option>`).join('');
+ document.getElementById('loginApt').innerHTML=opts;
+ document.getElementById('payApt').innerHTML=opts;
+ initDates();
+ try{localStorage.removeItem('elina_session');}catch(e){}
+ render();
+ try{
+  if(!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
+  firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{}).then(()=>{
+  firebase.auth().onAuthStateChanged(user=>{
+   authChecked=true;
+   session=user?sessionFromEmail(user.email):null;
+   if(user&&session){
+    if(!syncStarted){
+     syncStarted=true;
+     dbRef=firebase.database().ref('elina/finance');
+     dbRef.on('value',snap=>{const v=snap.val(); if(v){data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{},...v};} render();},err=>console.warn(err));
+    }
+   }else{
+    if(dbRef) dbRef.off();
+    dbRef=null; syncStarted=false;
+    data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{}};
+   }
+   render();
+  });
+  });
+ }catch(e){authChecked=true;render();console.warn(e);}
+ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+ window.__isInstalledApp=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: minimal-ui)').matches||window.matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true||document.referrer.startsWith('android-app://')||!!localStorage.getItem('elina_installed');
+ if(window.__isInstalledApp()) document.getElementById('installBtn').style.display='none';
+ window.addEventListener('appinstalled',()=>{document.getElementById('installBtn').style.display='none';try{localStorage.setItem('elina_installed','1');}catch(e){}});
+ if(navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(a=>{if(a.length){document.getElementById('installBtn').style.display='none';try{localStorage.setItem('elina_installed','1');}catch(e){}}});
+})();
+</script>
+<button id="installBtn" style="display:none;position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));inset-inline:18px;z-index:60;padding:14px;border-radius:16px;background:#c9a227;color:#14532d;font-weight:900;font-family:Tajawal,sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.25)">📲 تثبيت تطبيق ELINA على الجوال</button>
+<script>
+let deferredInstallPrompt=null;
+(function(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);const standalone=window.__isInstalledApp&&window.__isInstalledApp();
+ if(ios&&!standalone){const b=document.getElementById('installBtn');b.textContent='📲 لتثبيت ELINA: اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية»';b.style.display='block';
+ b.addEventListener('click',()=>alert('في سفاري: اضغط زر المشاركة أسفل الشاشة، ثم اختر «إضافة إلى الشاشة الرئيسية»، ثم «إضافة».'));}})();
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;if(!(window.__isInstalledApp&&window.__isInstalledApp()))document.getElementById('installBtn').style.display='block';});
+document.getElementById('installBtn').addEventListener('click',async()=>{if(!deferredInstallPrompt){alert('للتثبيت: اضغط النقاط الثلاث في كروم ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». وفي آيفون: زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية».');return;}deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;document.getElementById('installBtn').style.display='none';try{localStorage.setItem('elina_installed','1');}catch(e){}});
+</script>
+</body>
+</html>
