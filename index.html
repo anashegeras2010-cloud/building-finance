@@ -149,6 +149,7 @@
    <input id="budgetMonth" type="month" class="flex-1 text-center font-black" onchange="setBudgetMonth(this.value)">
    <button type="button" class="btn bg-slate-100 !py-2 !px-3" onclick="shiftBudgetMonth(1)" title="الشهر التالي">›</button>
   </div>
+  <div id="budgetViewOnly" class="hidden text-[11px] font-black text-slate-600 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 mb-2">👁️ للاطلاع فقط — يمكنك التنقل بين الشهور، والتعديل للمدير فقط</div>
   <div class="flex gap-2 mb-3 text-[11px] font-black">
    <span class="bg-emerald-600 text-white px-3 py-1 rounded-full">🟢 أخضر = متبقي / فائض</span>
    <span class="bg-red-600 text-white px-3 py-1 rounded-full">🔴 أحمر = تجاوز / عجز</span>
@@ -314,6 +315,7 @@ function render(){
  document.getElementById('expensesCard').classList.toggle('hidden',!logged);
  document.getElementById('printBtn').classList.toggle('hidden',!(logged&&session.role==='admin'));
  document.getElementById('plannedCard').classList.toggle('hidden',!logged);
+ document.getElementById('budgetViewOnly').classList.toggle('hidden',!(logged&&session.role==='owner'));
  renderPlanned();
  document.getElementById('adminPanel').classList.toggle('hidden',!(logged&&session.role==='admin'));
  document.getElementById('ownerPanel').classList.toggle('hidden',!(logged&&session.role==='owner'));
@@ -399,6 +401,7 @@ async function logout(){
  render();
 }
 function push(path,val){ if(!dbRef||!firebase.auth().currentUser) return Promise.reject(new Error('offline')); return dbRef.child(path).set(val); }
+function requireAdmin(){ if(session&&session.role==='admin') return true; toast('هذا الإجراء للمدير فقط'); return false; }
 function previewPhoto(input,labelId){document.getElementById(labelId).textContent=input.files[0]?'✓ '+input.files[0].name:'';}
 function compressPhoto(file){return new Promise(res=>{if(!file)return res('');
  const img=new Image();const url=URL.createObjectURL(file);
@@ -407,7 +410,7 @@ function compressPhoto(file){return new Promise(res=>{if(!file)return res('');
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
   res(c.toDataURL('image/jpeg',0.72));};
  img.onerror=()=>res('');img.src=url;});}
-function openApt(n){
+function openApt(n){ if(!requireAdmin())return;
  document.getElementById('aptModalTitle').textContent=aptLabel(n);
  document.getElementById('aptModalStatus').innerHTML=`رسومه ${fmt(aptFee(n))}/شهر — دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))} &nbsp; ${statusBadges(n)}`;
  const pays=Object.entries(data.payments||{}).filter(([,x])=>Number(x.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
@@ -419,38 +422,38 @@ function openApt(n){
  document.getElementById('aptModal').classList.remove('hidden');}
 function viewPayPhoto(id){const e=(data.payments||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
 function viewPhoto(id){const e=(data.expenses||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
-async function addPayment(e){e.preventDefault();
+async function addPayment(e){e.preventDefault(); if(!requireAdmin())return;
  const file=document.getElementById('payPhoto').files[0];
  const photo=await compressPhoto(file);
  if(file&&!photo){toast('تعذر قراءة صورة الإيصال، جرّب صورة أخرى');return;}
  const id='p'+Date.now();
  try{ await push('payments/'+id,{apt:Number(document.getElementById('payApt').value),amount:Number(document.getElementById('payAmount').value),date:document.getElementById('payDate').value,note:document.getElementById('payNote').value.trim(),photo}); }catch(err){toast('لم تُحفظ الدفعة، تحقق من الاتصال وحاول مرة أخرى');return;}
  e.target.reset();document.getElementById('payPhotoName').textContent=''; initDates(); toast('تم تسجيل الدفعة ✓');}
-async function addExpense(e){e.preventDefault();
+async function addExpense(e){e.preventDefault(); if(!requireAdmin())return;
  const file=document.getElementById('expPhoto').files[0];
  const photo=await compressPhoto(file);
  if(file&&!photo){toast('تعذر قراءة صورة الفاتورة، جرّب صورة أخرى');return;}
  const id='e'+Date.now();
  try{ await push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:Number(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim(),photo}); }catch(err){toast('لم يُحفظ المصروف، تحقق من الاتصال وحاول مرة أخرى');return;}
  e.target.reset();document.getElementById('expPhotoName').textContent=''; initDates(); toast('تم تسجيل المصروف ✓');}
-function addPlannedExpenses(){
+function addPlannedExpenses(){ if(!requireAdmin())return;
  if(!confirm('تسجيل المصروفات الشهرية المتوقعة كلها بتاريخ اليوم؟'))return;
  const t=new Date().toISOString().slice(0,10);
  PLANNED.forEach(([n,a],i)=>push('expenses/e'+Date.now()+'_'+i,{category:n,amount:a,date:t,note:'مصروف شهري'}));
  toast('تم تسجيل مصروفات الشهر ✓');}
-function delEntry(kind,id){ if(confirm('حذف هذا السجل؟')&&dbRef&&firebase.auth().currentUser) dbRef.child(kind+'/'+id).remove(); }
-function saveSettings(e){e.preventDefault();
+function delEntry(kind,id){ if(!requireAdmin())return; if(confirm('حذف هذا السجل؟')&&dbRef&&firebase.auth().currentUser) dbRef.child(kind+'/'+id).remove(); }
+function saveSettings(e){e.preventDefault(); if(!requireAdmin())return;
  if(!dbRef||!firebase.auth().currentUser){toast('غير متصل، سجّل الدخول وحاول مرة أخرى');return;}
  dbRef.child('settings').update({fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)});
  toast('تم حفظ الإعدادات ✓');}
-function saveFees(){
+function saveFees(){ if(!requireAdmin())return;
  const fees={}; document.querySelectorAll('[data-fee-apt]').forEach(inp=>{if(inp.value!=='')fees[inp.dataset.feeApt]=Number(inp.value);});
  push('settings/fees',fees); toast('تم حفظ الرسوم الخاصة ✓');}
-function saveNames(){
+function saveNames(){ if(!requireAdmin())return;
  const names={}; document.querySelectorAll('[data-name-apt]').forEach(inp=>{if(inp.value.trim())names[inp.dataset.nameApt]=inp.value.trim();});
  push('names',names); toast('تم حفظ الأسماء ✓');}
 
-function printReport(){
+function printReport(){ if(!requireAdmin())return;
  const exps=Object.entries(data.expenses||{}).sort((a,b)=>(a[1].date||'').localeCompare(b[1].date||''));
  const pays=Object.entries(data.payments||{}).sort((a,b)=>(a[1].date||'').localeCompare(b[1].date||''));
  const rows=a=>a.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('');
