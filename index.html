@@ -28,17 +28,26 @@
  input:focus,select:focus{outline:none;border-color:#c9a227}
  .btn{border-radius:14px;padding:12px;font-weight:900;transition:.15s}.btn:active{transform:scale(.97)}
  .hdr{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2772%27%20height%3D%2772%27%20viewBox%3D%270%200%2072%2072%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%270.16%27%20stroke-width%3D%271.5%27%3E%3Cpath%20d%3D%27M36%206%20L48%2024%20L66%2036%20L48%2048%20L36%2066%20L24%2048%20L6%2036%20L24%2024%20Z%27%2F%3E%3Ccircle%20cx%3D%2736%27%20cy%3D%2736%27%20r%3D%279%27%2F%3E%3Cpath%20d%3D%27M0%200%20L14%2014%20M72%200%20L58%2014%20M0%2072%20L14%2058%20M72%2072%20L58%2058%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),linear-gradient(135deg,#0f2a43,#1d4a73);background-size:72px 72px,cover}
+
+ .page{animation:pageIn .18s ease}
+ @keyframes pageIn{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+ .navBtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 6px;font-size:11px;font-weight:900;color:#64748b;background:none;border:none;cursor:pointer;font-family:'Tajawal',sans-serif}
+ .navBtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ .navBtn.active{color:#14532d}
+ .navBtn.active .navIco{background:#dcf2e3}
+ .navIco{display:flex;align-items:center;justify-content:center;width:44px;height:28px;border-radius:999px}
+ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
 </style>
 </head>
 <body class="text-slate-800">
 <header class="text-white hdr">
- <div class="max-w-3xl mx-auto px-4 py-6 text-center">
-  <div class="text-4xl mb-1">🏛️</div>
+ <div class="max-w-3xl mx-auto px-4 py-4 text-center">
+  <div class="text-2xl mb-0">🏛️</div>
   <h1 class="font-black">مالية عمارة رقم 11</h1>
   <p class="text-sm opacity-80 font-bold mt-1">إدارة رسوم الملاك والمصروفات</p>
-  <div class="mt-4 inline-block bg-white/10 border border-white/20 rounded-2xl px-5 py-3">
+  <div class="mt-2 inline-block bg-white/10 border border-white/20 rounded-2xl px-5 py-3">
    <div class="text-xs font-bold opacity-80">رصيد العمارة الحالي</div>
-   <div id="buildingBalance" style="font-family:Arial,Tajawal,sans-serif;font-size:2.4rem;font-weight:900;letter-spacing:.5px;line-height:1.2">—</div>
+   <div id="buildingBalance" style="font-family:Arial,Tajawal,sans-serif;font-size:1.8rem;font-weight:900;letter-spacing:.5px;line-height:1.2">—</div>
   </div>
  </div>
 </header>
@@ -68,7 +77,10 @@
  </section>
 
  <!-- لوحة المدير -->
- <section id="adminPanel" class="hidden space-y-4">
+ 
+ <!-- صفحات التنقل السفلي -->
+ <div id="page-home" class="page space-y-4 hidden">
+<div class="admin-only space-y-4">
   <div class="grid grid-cols-2 gap-2 text-center">
    <div class="card p-3" style="background:#f2f7fb"><div class="text-base font-black text-slate-600">💰 إجمالي المحصّل</div><div id="sumCollected" class="font-black text-emerald-700">—</div></div>
    <div class="card p-3" style="background:#f2f7fb"><div class="text-base font-black text-slate-600">🧾 مديونيات الملاك</div><div id="sumDebts" class="font-black text-amber-600">—</div></div>
@@ -80,22 +92,37 @@
    <h3 class="font-black mb-3">حالة الشقق</h3>
    <div id="aptList" class="grid grid-cols-2 gap-2"></div>
   </div>
+</div>
 
+<div class="owner-only space-y-4">
+  <div class="card p-5 text-center">
+   <div id="ownerTitle" class="font-black text-xl"></div>
+   <div id="ownerStatus" class="mt-3"></div>
   </div>
+  
+</div>
 
-  <div class="card p-4">
-   <h3 class="font-black mb-3">➕ تسجيل دفعة مالك</h3>
-   <form onsubmit="addPayment(event)" class="grid grid-cols-2 gap-2">
-    <select id="payApt"></select>
-    <input id="payAmount" type="number" min="1" placeholder="المبلغ (ر.س)" required>
-    <input id="payDate" type="date" required>
-    <input id="payNote" placeholder="ملاحظة (اختياري)">
-    <label class="col-span-2 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50 py-3 font-extrabold text-emerald-800 cursor-pointer">📎 إرفاق صورة إيصال السداد (اختياري)<input id="payPhoto" type="file" accept="image/*" class="hidden" onchange="previewPhoto(this,'payPhotoName')"><span id="payPhotoName" class="text-xs"></span></label>
-    <button class="btn col-span-2 bg-emerald-700 text-white">حفظ الدفعة</button>
-   </form>
+ </div>
+ <div id="page-expenses" class="page space-y-4 hidden">
+<section id="plannedCard" class="card p-4">
+  <h3 class="font-black mb-3 w-full flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">📋</span> متابعة المصروفات الشهرية</h3>
+  <div class="flex items-center gap-2 mb-2">
+   <button type="button" class="btn bg-slate-100 !py-2 !px-3" onclick="shiftBudgetMonth(-1)" title="الشهر السابق">‹</button>
+   <input id="budgetMonth" type="month" class="flex-1 text-center font-black" onchange="setBudgetMonth(this.value)">
+   <button type="button" class="btn bg-slate-100 !py-2 !px-3" onclick="shiftBudgetMonth(1)" title="الشهر التالي">›</button>
   </div>
+  <div id="budgetViewOnly" class="hidden text-[11px] font-black text-slate-600 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 mb-2">👁️ للاطلاع فقط — يمكنك التنقل بين الشهور، والتعديل للمدير فقط</div>
+  <div class="flex w-full justify-center gap-2 mb-3 text-[11px] font-black">
+   <span class="flex-1 max-w-[220px] text-center bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-3 py-1 rounded-xl">أخضر = متبقي / فائض</span>
+   <span class="flex-1 max-w-[220px] text-center bg-[#fde2e2] text-red-900 border border-red-200 px-3 py-1 rounded-xl">أحمر = تجاوز / عجز</span>
+  </div>
+  <div id="plannedList" class="space-y-2 text-sm font-bold"></div>
+ </section>
 
-  <div class="card p-4">
+ <!-- المصروفات للجميع بعد الدخول -->
+ 
+<div class="admin-only space-y-4">
+<div class="card p-4">
    <h3 class="font-black mb-3">➖ تسجيل مصروف</h3>
    <form onsubmit="addExpense(event)" class="grid grid-cols-2 gap-2">
     <select id="expCategory">
@@ -109,7 +136,56 @@
    </form>
   </div>
 
+  
+</div>
+
+<section id="expensesCard" class="card p-4">
+  <div class="flex justify-between items-center mb-2"><h3 class="font-black flex-1 flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">💸</span> مصروفات العمارة</h3></div>
+  <div id="expensesList" class="space-y-1 text-sm font-bold"></div>
+ </section>
+
+ 
+ </div>
+ <div id="page-payments" class="page space-y-4 hidden">
+<div class="admin-only space-y-4">
+<div class="card p-4">
+   <h3 class="font-black mb-3">➕ تسجيل دفعة مالك</h3>
+   <form onsubmit="addPayment(event)" class="grid grid-cols-2 gap-2">
+    <select id="payApt"></select>
+    <input id="payAmount" type="number" min="1" placeholder="المبلغ (ر.س)" required>
+    <input id="payDate" type="date" required>
+    <input id="payNote" placeholder="ملاحظة (اختياري)">
+    <label class="col-span-2 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50 py-3 font-extrabold text-emerald-800 cursor-pointer">📎 إرفاق صورة إيصال السداد (اختياري)<input id="payPhoto" type="file" accept="image/*" class="hidden" onchange="previewPhoto(this,'payPhotoName')"><span id="payPhotoName" class="text-xs"></span></label>
+    <button class="btn col-span-2 bg-emerald-700 text-white">حفظ الدفعة</button>
+   </form>
+  </div>
+
+  
+</div>
+
+  <div class="admin-only card p-4">
+   <h3 class="font-black mb-2">دفعات الملاك</h3>
+   <div id="adminPaymentsList" class="space-y-1 text-sm font-bold"></div>
+  </div>
+<div class="owner-only space-y-4">
+<div class="card p-4">
+   <h3 class="font-black mb-2">دفعاتي</h3>
+   <div id="ownerPayments" class="space-y-1 text-sm font-bold"></div>
+  </div>
+
+</div>
+
+ </div>
+ <div id="page-report" class="page space-y-4 hidden">
   <div class="card p-4">
+   <h3 class="font-black mb-3">تقرير المالية</h3>
+   <div id="reportSummary" class="space-y-1 text-sm font-bold mb-3"></div>
+   <button id="printBtn" class="btn w-full bg-[#14532d] text-white" onclick="printReport()">🖨️ طباعة التقرير</button>
+   <p class="text-[11px] font-bold text-slate-500 mt-2">يشمل التقرير حالة الشقق، تفصيل المستحق بالأشهر، متابعة المصروفات الشهرية للشهر المختار في صفحة المصروفات، المصروفات ودفعات الملاك.</p>
+  </div>
+ </div>
+ <div id="page-settings" class="page space-y-4 hidden">
+<div class="card p-4">
    <h3 class="font-black mb-3">⚙️ الإعدادات</h3>
    <form onsubmit="saveSettings(event)" class="grid grid-cols-2 gap-2">
     <div><label class="text-xs font-extrabold">الرسوم الموحدة الاحتياطية (لا تُستخدم عند وجود رسوم خاصة)</label><input id="setFee" type="number" min="0"></div>
@@ -129,43 +205,15 @@
     <button class="btn w-full bg-slate-100 mt-2" onclick="saveNames()">حفظ الأسماء</button>
    </div>
   </div>
- </section>
-
- <!-- صفحة المالك -->
- <section id="ownerPanel" class="hidden space-y-4">
-  <div class="card p-5 text-center">
-   <div id="ownerTitle" class="font-black text-xl"></div>
-   <div id="ownerStatus" class="mt-3"></div>
-  </div>
-  <div class="card p-4">
-   <h3 class="font-black mb-2">دفعاتي</h3>
-   <div id="ownerPayments" class="space-y-1 text-sm font-bold"></div>
-  </div>
- </section>
-
- <section id="plannedCard" class="hidden card p-4">
-  <h3 class="font-black mb-3 w-full flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">📋</span> متابعة المصروفات الشهرية</h3>
-  <div class="flex items-center gap-2 mb-2">
-   <button type="button" class="btn bg-slate-100 !py-2 !px-3" onclick="shiftBudgetMonth(-1)" title="الشهر السابق">‹</button>
-   <input id="budgetMonth" type="month" class="flex-1 text-center font-black" onchange="setBudgetMonth(this.value)">
-   <button type="button" class="btn bg-slate-100 !py-2 !px-3" onclick="shiftBudgetMonth(1)" title="الشهر التالي">›</button>
-  </div>
-  <div id="budgetViewOnly" class="hidden text-[11px] font-black text-slate-600 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 mb-2">👁️ للاطلاع فقط — يمكنك التنقل بين الشهور، والتعديل للمدير فقط</div>
-  <div class="flex w-full justify-center gap-2 mb-3 text-[11px] font-black">
-   <span class="flex-1 max-w-[220px] text-center bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-3 py-1 rounded-xl">أخضر = متبقي / فائض</span>
-   <span class="flex-1 max-w-[220px] text-center bg-[#fde2e2] text-red-900 border border-red-200 px-3 py-1 rounded-xl">أحمر = تجاوز / عجز</span>
-  </div>
-  <div id="plannedList" class="space-y-2 text-sm font-bold"></div>
- </section>
-
- <!-- المصروفات للجميع بعد الدخول -->
- <section id="expensesCard" class="hidden card p-4">
-  <div class="flex justify-between items-center mb-2"><h3 class="font-black flex-1 flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">💸</span> مصروفات العمارة</h3><button id="printBtn" class="btn bg-[#14532d] text-white !py-2 !px-3 text-sm" onclick="printReport()">🖨️ طباعة تقرير</button></div>
-  <div id="expensesList" class="space-y-1 text-sm font-bold"></div>
- </section>
+ </div>
 
  <button id="logoutBtn" class="hidden btn w-full bg-white border border-slate-200" onclick="logout()">تسجيل الخروج</button>
 </main>
+
+<nav id="bottomNav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,42,67,.08)]" style="padding-bottom:env(safe-area-inset-bottom)">
+ <div id="bottomNavInner" class="max-w-3xl mx-auto flex"></div>
+</nav>
+
 
 <div id="aptModal" class="hidden fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)this.classList.add('hidden')">
  <div class="bg-white rounded-3xl w-full max-w-md max-h-[85vh] overflow-auto p-5">
@@ -175,7 +223,7 @@
  </div>
 </div>
 <div id="photoModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onclick="this.classList.add('hidden')"><img id="photoModalImg" class="max-w-full max-h-full rounded-2xl shadow-2xl"></div>
-<div id="toast" class="hidden fixed bottom-5 inset-x-4 z-50 text-center"><span id="toastText" class="inline-block bg-[#14532d] text-white font-black px-5 py-3 rounded-2xl shadow-xl"></span></div>
+<div id="toast" class="hidden fixed inset-x-4 z-50" style="bottom:calc(96px + env(safe-area-inset-bottom)) text-center"><span id="toastText" class="inline-block bg-[#14532d] text-white font-black px-5 py-3 rounded-2xl shadow-xl"></span></div>
 
 <script>
 // Firebase Authentication: الرمز يُتحقق منه خادمياً، ولا رموز داخل الكود
@@ -323,19 +371,49 @@ function renderPlanned(){
  document.getElementById('plannedList').innerHTML=html;
 }
 
+
+let currentTab='home';
+const NAV_ICONS={
+ home:'<svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h3a1 1 0 0 1 1 1v11"/><path d="M2.5 21h19"/><path d="M7.5 7h2M11 7h2M7.5 11h2M11 11h2"/><path d="M10 21v-3.5h2.5V21"/></svg>',
+ expenses:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21z"/><path d="M9 8h6M9 12h6"/><path d="M9 16h3.5"/></svg>',
+ payments:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><path d="M6 15.5h4"/></svg>',
+ report:'<svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/><path d="M7.5 9.5 12 6l4.5 2.5"/></svg>',
+ settings:'<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>'
+};
+function navTabs(){
+ if(!session) return [];
+ return session.role==='admin'
+  ? [['home','الرئيسية'],['expenses','المصروفات'],['payments','المدفوعات'],['report','التقرير'],['settings','الإعدادات']]
+  : [['home','الرئيسية'],['expenses','المصروفات'],['payments','مدفوعاتي']];
+}
+function showPage(tab){
+ const tabs=navTabs().map(t=>t[0]);
+ if(!tabs.includes(tab)) tab='home';
+ currentTab=tab;
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!=='page-'+tab));
+ document.querySelectorAll('.navBtn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ window.scrollTo({top:0,behavior:'instant'});
+}
+function applyNav(){
+ const logged=!!session;
+ document.getElementById('bottomNav').classList.toggle('hidden',!logged);
+ document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
+ document.querySelectorAll('.admin-only').forEach(el=>el.classList.toggle('hidden',!(logged&&session.role==='admin')));
+ document.querySelectorAll('.owner-only').forEach(el=>el.classList.toggle('hidden',!(logged&&session.role==='owner')));
+ if(!logged){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));return;}
+ document.getElementById('bottomNavInner').innerHTML=navTabs().map(([id,label])=>
+  `<button type="button" class="navBtn" data-tab="${id}" onclick="showPage('${id}')"><span class="navIco">${NAV_ICONS[id]}</span>${label}</button>`).join('');
+ showPage(currentTab);
+}
+
 function render(){
  const _bb=buildingBalance();const _el=document.getElementById('buildingBalance');_el.textContent=session?fmt(_bb):'—';_el.style.color=_bb<0?'#ff5a5a':'#ffffff';
  const logged=!!session;
  document.getElementById('authLoading').classList.toggle('hidden',authChecked);
  document.getElementById('loginCard').classList.toggle('hidden',logged||!authChecked);
- document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
- document.getElementById('expensesCard').classList.toggle('hidden',!logged);
- document.getElementById('printBtn').classList.toggle('hidden',!(logged&&session.role==='admin'));
- document.getElementById('plannedCard').classList.toggle('hidden',!logged);
  document.getElementById('budgetViewOnly').classList.toggle('hidden',!(logged&&session.role==='owner'));
  renderPlanned();
- document.getElementById('adminPanel').classList.toggle('hidden',!(logged&&session.role==='admin'));
- document.getElementById('ownerPanel').classList.toggle('hidden',!(logged&&session.role==='owner'));
+ applyNav();
  // المصروفات
  const exps=Object.entries(data.expenses||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
  const byMonth={};
@@ -376,6 +454,14 @@ function render(){
    `<input data-fee-apt="${n}" type="number" min="0" placeholder="رسوم ${aptFloorLabel(n)}" value="${(data.settings.fees||{})[n]??''}">`).join('');
   document.getElementById('namesList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>
    `<input data-name-apt="${n}" placeholder="اسم مالك ${aptFloorLabel(n)}" value="${(data.names||{})[n]||''}">`).join('');
+  const allPays=Object.entries(data.payments||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  document.getElementById('adminPaymentsList').innerHTML=allPays.length?allPays.map(([pid,p])=>`
+   <div class="flex justify-between items-center bg-slate-50 rounded-xl px-3 py-2"><span class="flex items-center gap-2">${p.photo?`<img src="${p.photo}" onclick="viewPayPhoto('${pid}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الإيصال">`:''}<span>${aptLabel(p.apt)} <span class="text-slate-400 text-xs">${p.date||''}${p.note?' — '+p.note:''}</span></span></span><span class="text-emerald-700 font-black">${fmt(p.amount)} <button class="text-slate-400" onclick="delEntry('payments','${pid}')">✕</button></span></div>`).join('')
+   :'<p class="text-slate-400">لا توجد دفعات مسجلة بعد.</p>';
+  const bd=budgetData(budgetMonth);
+  document.getElementById('reportSummary').innerHTML=
+   [['رصيد العمارة الحالي',fmt(buildingBalance())],['إجمالي المحصّل',fmt(totalPayments())],['مديونيات الملاك',fmt(debts)],['إجمالي المصروفات',fmt(totalExpenses())],['رسوم البنود الشهرية',fmt(bd.totalBudget)],['المستهلك في '+budgetMonth,fmt(bd.totalSpent)]]
+   .map(([k,v])=>`<div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${k}</span><span class="font-black">${v}</span></div>`).join('');
  } else {
   const n=session.apt, bal=aptBalance(n);
   document.getElementById('ownerTitle').textContent=aptLabel(n);
@@ -538,7 +624,7 @@ function initDates(){const t=new Date().toISOString().slice(0,10);
  if(navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(a=>{if(a.length){document.getElementById('installBtn').style.display='none';try{localStorage.setItem('finance_installed','1');}catch(e){}}});
 })();
 </script>
-<button id="installBtn" style="display:none;position:fixed;bottom:18px;inset-inline:18px;z-index:60;padding:14px;border-radius:16px;background:#c9a227;color:#14532d;font-weight:900;font-family:Tajawal,sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.25)">📲 تثبيت تطبيق المالية على الجوال</button>
+<button id="installBtn" style="display:none;position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));inset-inline:18px;z-index:60;padding:14px;border-radius:16px;background:#c9a227;color:#14532d;font-weight:900;font-family:Tajawal,sans-serif;box-shadow:0 10px 25px rgba(0,0,0,.25)">📲 تثبيت تطبيق المالية على الجوال</button>
 <script>
 let deferredInstallPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;if(!(window.__isInstalledApp&&window.__isInstalledApp()))document.getElementById('installBtn').style.display='block';});
