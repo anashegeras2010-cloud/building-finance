@@ -46,7 +46,8 @@
 <main class="max-w-3xl mx-auto px-4 py-5 space-y-4 pb-24">
 
  <!-- الدخول -->
- <section id="loginCard" class="card p-5">
+ <section id="authLoading" class="card p-5 text-center font-black text-slate-500">جارٍ التحقق من تسجيل الدخول…</section>
+ <section id="loginCard" class="card p-5 hidden">
   <h2 class="font-black text-lg mb-3">تسجيل الدخول</h2>
   <div class="grid grid-cols-2 gap-2 mb-4">
    <button id="tabOwner" class="btn bg-[#14532d] text-white" onclick="setLoginMode('owner')">مالك شقة</button>
@@ -180,6 +181,7 @@
 // Firebase Authentication: الرمز يُتحقق منه خادمياً، ولا رموز داخل الكود
 const AUTH_PREFIX='B11!xQ7#mZ2@kR9-';
 let syncStarted=false;
+let authChecked=false; // لا تظهر شاشة الرمز قبل استعادة الجلسة المحفوظة
 function emailForApt(n){return 'apt'+n+'@building11.app';}
 function sessionFromEmail(email){
  if(email==='admin@building11.app') return {role:'admin'};
@@ -322,7 +324,8 @@ function renderPlanned(){
 function render(){
  const _bb=buildingBalance();const _el=document.getElementById('buildingBalance');_el.textContent=session?fmt(_bb):'—';_el.style.color=_bb<0?'#ff5a5a':'#ffffff';
  const logged=!!session;
- document.getElementById('loginCard').classList.toggle('hidden',logged);
+ document.getElementById('authLoading').classList.toggle('hidden',authChecked);
+ document.getElementById('loginCard').classList.toggle('hidden',logged||!authChecked);
  document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
  document.getElementById('expensesCard').classList.toggle('hidden',!logged);
  document.getElementById('printBtn').classList.toggle('hidden',!(logged&&session.role==='admin'));
@@ -507,8 +510,9 @@ function initDates(){const t=new Date().toISOString().slice(0,10);
  render();
  try{
   if(!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
-  firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
+  firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{}).then(()=>{
   firebase.auth().onAuthStateChanged(user=>{
+   authChecked=true;
    session=user?sessionFromEmail(user.email):null;
    if(user&&session){
     if(!syncStarted){
@@ -523,7 +527,8 @@ function initDates(){const t=new Date().toISOString().slice(0,10);
    }
    render();
   });
- }catch(e){console.warn(e);}
+  });
+ }catch(e){authChecked=true;render();console.warn(e);}
  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
  window.__isInstalledApp=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: minimal-ui)').matches||window.matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true||document.referrer.startsWith('android-app://')||!!localStorage.getItem('finance_installed');
  if(window.__isInstalledApp()) document.getElementById('installBtn').style.display='none';
