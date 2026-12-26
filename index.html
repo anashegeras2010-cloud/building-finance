@@ -151,8 +151,8 @@
   </div>
   <div id="budgetViewOnly" class="hidden text-[11px] font-black text-slate-600 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 mb-2">👁️ للاطلاع فقط — يمكنك التنقل بين الشهور، والتعديل للمدير فقط</div>
   <div class="flex gap-2 mb-3 text-[11px] font-black">
-   <span class="bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-3 py-1 rounded-full">🟢 أخضر = متبقي / فائض</span>
-   <span class="bg-[#fde2e2] text-red-900 border border-red-200 px-3 py-1 rounded-full">🔴 أحمر = تجاوز / عجز</span>
+   <span class="bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-3 py-1 rounded-xl">أخضر = متبقي / فائض</span>
+   <span class="bg-[#fde2e2] text-red-900 border border-red-200 px-3 py-1 rounded-xl">أحمر = تجاوز / عجز</span>
   </div>
   <div id="plannedList" class="space-y-2 text-sm font-bold"></div>
  </section>
@@ -271,8 +271,8 @@ function setBudgetMonth(v){if(v){budgetMonth=v;renderPlanned();}}
 function shiftBudgetMonth(d){const[y,m]=budgetMonth.split('-').map(Number);const dt=new Date(y,m-1+d,1);budgetMonth=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');renderPlanned();}
 function budgetBadge(budget,spent){
  const diff=budget-spent;
- if(diff>=0) return `<span class="bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-3 py-1 rounded-full text-xs font-black whitespace-nowrap">🟢 متبقي ${fmt(diff)}</span>`;
- return `<span class="bg-[#fde2e2] text-red-900 border border-red-200 px-3 py-1 rounded-full text-xs font-black whitespace-nowrap">🔴 عجز ${fmt(-diff)}</span>`;
+ if(diff>=0) return `<span class="block text-center bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-4 py-1.5 rounded-xl whitespace-nowrap"><span class="block text-[11px] font-bold leading-tight">متبقي</span><span class="block text-sm font-black leading-tight">${fmt(diff)}</span></span>`;
+ return `<span class="block text-center bg-[#fde2e2] text-red-900 border border-red-200 px-4 py-1.5 rounded-xl whitespace-nowrap"><span class="block text-[11px] font-bold leading-tight">عجز</span><span class="block text-sm font-black leading-tight">${fmt(-diff)}</span></span>`;
 }
 
 function budgetData(month){
@@ -477,7 +477,7 @@ function printReport(){ if(!requireAdmin())return;
  const bd=budgetData(budgetMonth);
  const [by,bm]=budgetMonth.split('-').map(Number);
  const budgetMonthLabel=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][bm-1]+' '+by;
- const diffCell=(budget,sp)=>{const d=budget-sp;return d>=0?'<span style="background:#dcf2e3;color:#14532d;border:1px solid #bbdfc6;border-radius:999px;padding:2px 10px;font-weight:bold">🟢 متبقي / فائض '+fmt(d)+'</span>':'<span style="background:#fde2e2;color:#7f1d1d;border:1px solid #f3c2c2;border-radius:999px;padding:2px 10px;font-weight:bold">🔴 عجز '+fmt(-d)+'</span>';};
+ const diffCell=(budget,sp)=>{const d=budget-sp;return d>=0?'<span style="display:inline-block;text-align:center;background:#dcf2e3;color:#14532d;border:1px solid #bbdfc6;border-radius:10px;padding:3px 14px"><span style="display:block;font-size:11px">متبقي / فائض</span><b>'+fmt(d)+'</b></span>':'<span style="display:inline-block;text-align:center;background:#fde2e2;color:#7f1d1d;border:1px solid #f3c2c2;border-radius:10px;padding:3px 14px"><span style="display:block;font-size:11px">عجز</span><b>'+fmt(-d)+'</b></span>';};
  const budgetRows=PLANNED.map(([n,a])=>[n,fmt(a),fmt(bd.spent[n]),diffCell(a,bd.spent[n])]);
  if(bd.other>0) budgetRows.push(['أخرى / غير مصنفة',fmt(0),fmt(bd.other),diffCell(0,bd.other)]);
  budgetRows.push(['<b>الإجمالي</b>','<b>'+fmt(bd.totalBudget)+'</b>','<b>'+fmt(bd.totalSpent)+'</b>',diffCell(bd.totalBudget,bd.totalSpent)]);
