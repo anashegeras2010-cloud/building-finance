@@ -295,9 +295,9 @@ function aptFloorLabel(n){return (FLOOR_LABELS[n]||'')+' - شقة رقم '+n;}
 function aptLabel(n){const nm=(data.names||{})[n];return aptFloorLabel(n)+(nm?' — '+nm:'');}
 function statusBadges(n){
  const c=aptCalc(n); let h='';
- if(c.remaining>0) h+=`<span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-black">المتبقي عليه ${fmt(c.remaining)}</span> `;
- else h+=`<span class="bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-3 py-1 rounded-full text-xs font-black">مسدد ✓</span> `;
- if(c.surplus>0) h+=`<span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-black">له فائض ${fmt(c.surplus)}</span>`;
+ if(c.remaining>0) h+=`<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-[11px] font-black">المتبقي عليه ${fmt(c.remaining)}</span> `;
+ else h+=`<span class="bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-full text-[11px] font-black">مسدد ✓</span> `;
+ if(c.surplus>0) h+=`<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[11px] font-black">له فائض ${fmt(c.surplus)}</span>`;
  return h;
 }
 function statusBadge(bal){
@@ -441,11 +441,11 @@ function render(){
   document.getElementById('aptList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>{
    const c=aptCalc(n);
    const cls=c.remaining>0?'border-red-200 bg-red-50':'border-emerald-200 bg-emerald-50';
-   return `<div class="border ${cls} rounded-2xl px-3 py-3 text-center cursor-pointer active:scale-[.98] transition" onclick="openApt(${n})">
-    <div class="font-black">${aptLabel(n)}</div>
-    <div class="text-[11px] text-slate-500 font-bold mt-1">دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))}</div>
-    <div class="mt-2 flex flex-wrap gap-1 justify-center">${statusBadges(n)}</div>
-    <div class="text-[11px] text-slate-400 font-bold mt-2">اضغط لعرض الدفعات والإيصالات ▾</div>
+   const ownerName=((data.names||{})[n]||'').trim();
+   return `<div class="border ${cls} rounded-2xl px-2 py-2 text-center cursor-pointer active:scale-[.98] transition" onclick="openApt(${n})">
+    <div class="font-black text-sm leading-snug">${ownerName||('شقة رقم '+n)}</div>
+    <div class="text-[11px] text-slate-500 font-bold mt-0.5">دفع ${fmt(aptPaid(n))} من ${fmt(monthsDue()*aptFee(n))}</div>
+    <div class="mt-1.5 flex flex-wrap gap-1 justify-center">${statusBadges(n)}</div>
    </div>`;}).join('');
   document.getElementById('setFee').value=data.settings.fee||'';
   document.getElementById('setStart').value=data.settings.startMonth||'';
