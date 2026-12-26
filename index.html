@@ -242,7 +242,9 @@ function aptRemaining(n){return aptCalc(n).remaining;}
 function totalPayments(){return Object.values(data.payments||{}).reduce((a,p)=>a+Number(p.amount||0),0);}
 function totalExpenses(){return Object.values(data.expenses||{}).reduce((a,e)=>a+Number(e.amount||0),0);}
 function buildingBalance(){return Number(data.settings.opening||0)+totalPayments()-totalExpenses();}
-function aptLabel(n){const nm=(data.names||{})[n];return 'شقة '+n+(nm?' — '+nm:'');}
+const FLOOR_LABELS={1:'الدور الأول',2:'الدور الأول',3:'الدور الثاني',4:'الدور الثاني',5:'الدور الثالث',6:'الدور الثالث',7:'الدور الرابع',8:'الدور الرابع',9:'الملحق',10:'الملحق'};
+function aptFloorLabel(n){return (FLOOR_LABELS[n]||'')+' - شقة رقم '+n;}
+function aptLabel(n){const nm=(data.names||{})[n];return aptFloorLabel(n)+(nm?' — '+nm:'');}
 function statusBadges(n){
  const c=aptCalc(n); let h='';
  if(c.remaining>0) h+=`<span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-black">المتبقي عليه ${fmt(c.remaining)}</span> `;
@@ -371,9 +373,9 @@ function render(){
   document.getElementById('setStart').value=data.settings.startMonth||'';
   document.getElementById('setOpening').value=data.settings.opening||0;
   document.getElementById('feesList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>
-   `<input data-fee-apt="${n}" type="number" min="0" placeholder="رسوم شقة ${n}" value="${(data.settings.fees||{})[n]??''}">`).join('');
+   `<input data-fee-apt="${n}" type="number" min="0" placeholder="رسوم ${aptFloorLabel(n)}" value="${(data.settings.fees||{})[n]??''}">`).join('');
   document.getElementById('namesList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>
-   `<input data-name-apt="${n}" placeholder="اسم مالك شقة ${n}" value="${(data.names||{})[n]||''}">`).join('');
+   `<input data-name-apt="${n}" placeholder="اسم مالك ${aptFloorLabel(n)}" value="${(data.names||{})[n]||''}">`).join('');
  } else {
   const n=session.apt, bal=aptBalance(n);
   document.getElementById('ownerTitle').textContent=aptLabel(n);
@@ -502,7 +504,7 @@ function initDates(){const t=new Date().toISOString().slice(0,10);
  ['payDate','expDate'].forEach(id=>{const el=document.getElementById(id); if(el&&!el.value)el.value=t;});}
 
 (function init(){
- const opts=Array.from({length:10},(_,k)=>`<option value="${k+1}">شقة ${k+1}</option>`).join('');
+ const opts=Array.from({length:10},(_,k)=>`<option value="${k+1}">${aptFloorLabel(k+1)}</option>`).join('');
  document.getElementById('loginApt').innerHTML=opts;
  document.getElementById('payApt').innerHTML=opts;
  initDates();
