@@ -294,6 +294,7 @@ function buildingBalance(){return Number(data.settings.opening||0)+totalPayments
 const FLOOR_LABELS={1:'الدور الأول',2:'الدور الأول',3:'الدور الثاني',4:'الدور الثاني',5:'الدور الثالث',6:'الدور الثالث',7:'الدور الرابع',8:'الدور الرابع',9:'الملحق',10:'الملحق'};
 function aptFloorLabel(n){return (FLOOR_LABELS[n]||'')+' - شقة رقم '+n;}
 function aptLabel(n){const nm=(data.names||{})[n];return aptFloorLabel(n)+(nm?' — '+nm:'');}
+function ownerName(n){const nm=((data.names||{})[n]||'').trim();return nm||('شقة رقم '+n);}
 function statusBadges(n){
  const c=aptCalc(n); let h='';
  if(c.remaining>0) h+=`<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-[11px] font-black">المتبقي عليه ${fmt(c.remaining)}</span> `;
@@ -472,7 +473,7 @@ function render(){
    .map(([k,v])=>`<div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${k}</span><span class="font-black">${v}</span></div>`).join('');
  } else {
   const n=session.apt, bal=aptBalance(n);
-  document.getElementById('ownerTitle').textContent=aptLabel(n);
+  document.getElementById('ownerTitle').textContent=ownerName(n);
   document.getElementById('ownerStatus').innerHTML=`
    <div class="grid grid-cols-3 gap-2 text-center">
     <div class="bg-slate-50 border border-slate-200 rounded-2xl py-3 px-1"><div class="text-xl">🧾</div><div class="text-[11px] font-bold text-slate-500 mt-1">الرسوم الشهرية</div><div class="font-black">${fmt(aptFee(n))}</div></div>
