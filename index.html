@@ -129,7 +129,7 @@
     <select id="expCategory">
      <option>راتب الحارس</option><option>فواتير الكهرباء</option><option>صيانة المصعد</option><option>النظافة</option><option>الغاز</option><option>صيانة عامة</option><option>ماء</option><option>أخرى</option>
     </select>
-    <input id="expAmount" type="number" min="1" placeholder="المبلغ (ر.س)" required>
+    <input id="expAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="المبلغ (ر.س)" required>
     <input id="expDate" type="date" required>
     <input id="expNote" placeholder="بيان المصروف">
     <label class="col-span-2 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-red-300 bg-red-50 py-3 font-extrabold text-red-800 cursor-pointer">📎 إرفاق صورة الفاتورة / الإيصال (اختياري)<input id="expPhoto" type="file" accept="image/*" class="hidden" onchange="previewPhoto(this,'expPhotoName')"><span id="expPhotoName" class="text-xs"></span></label>
@@ -153,7 +153,7 @@
    <h3 class="font-black mb-3">➕ تسجيل دفعة مالك</h3>
    <form onsubmit="addPayment(event)" class="grid grid-cols-2 gap-2">
     <select id="payApt"></select>
-    <input id="payAmount" type="number" min="1" placeholder="المبلغ (ر.س)" required>
+    <input id="payAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="المبلغ (ر.س)" required>
     <input id="payDate" type="date" required>
     <input id="payNote" placeholder="ملاحظة (اختياري)">
     <label class="col-span-2 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50 py-3 font-extrabold text-emerald-800 cursor-pointer">📎 إرفاق صورة إيصال السداد (اختياري)<input id="payPhoto" type="file" accept="image/*" class="hidden" onchange="previewPhoto(this,'payPhotoName')"><span id="payPhotoName" class="text-xs"></span></label>
@@ -189,9 +189,9 @@
 <div class="card p-4">
    <h3 class="font-black mb-3">⚙️ الإعدادات</h3>
    <form onsubmit="saveSettings(event)" class="grid grid-cols-2 gap-2">
-    <div><label class="text-xs font-extrabold">الرسوم الموحدة الاحتياطية (لا تُستخدم عند وجود رسوم خاصة)</label><input id="setFee" type="number" min="0"></div>
+    <div><label class="text-xs font-extrabold">الرسوم الموحدة الاحتياطية (لا تُستخدم عند وجود رسوم خاصة)</label><input id="setFee" type="number" min="0" step="0.01" inputmode="decimal"></div>
     <div><label class="text-xs font-extrabold">شهر بدء الاحتساب</label><input id="setStart" type="month"></div>
-    <div><label class="text-xs font-extrabold">رصيد افتتاحي للعمارة</label><input id="setOpening" type="number"></div>
+    <div><label class="text-xs font-extrabold">رصيد افتتاحي للعمارة</label><input id="setOpening" type="number" step="0.01" inputmode="decimal"></div>
     <button class="btn bg-[#14532d] text-white self-end">حفظ الإعدادات</button>
    </form>
    <div class="mt-4">
@@ -255,7 +255,8 @@ let budgetMonth=new Date().toISOString().slice(0,7); // {role:'admin'} | {role:'
 let data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{}};
 let dbRef=null;
 
-function fmt(n){return Number(n||0).toLocaleString('ar-SA')+' ر.س';}
+function fmt(n){return Number(n||0).toLocaleString('ar-SA',{minimumFractionDigits:0,maximumFractionDigits:2})+' ر.س';}
+function moneyVal(v){return Math.round(Number(v||0)*100)/100;}
 function toast(m){const t=document.getElementById('toast');document.getElementById('toastText').textContent=m;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2600);}
 function monthsDue(){
  const s=data.settings.startMonth; if(!s) return 0;
@@ -458,7 +459,7 @@ function render(){
   document.getElementById('setStart').value=data.settings.startMonth||'';
   document.getElementById('setOpening').value=data.settings.opening||0;
   document.getElementById('feesList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>
-   `<input data-fee-apt="${n}" type="number" min="0" placeholder="رسوم ${aptFloorLabel(n)}" value="${(data.settings.fees||{})[n]??''}">`).join('');
+   `<input data-fee-apt="${n}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="رسوم ${aptFloorLabel(n)}" value="${(data.settings.fees||{})[n]??''}">`).join('');
   document.getElementById('namesList').innerHTML=Array.from({length:10},(_,k)=>k+1).map(n=>
    `<input data-name-apt="${n}" placeholder="اسم مالك ${aptFloorLabel(n)}" value="${(data.names||{})[n]||''}">`).join('');
   const allPays=Object.entries(data.payments||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
@@ -537,14 +538,14 @@ async function addPayment(e){e.preventDefault(); if(!requireAdmin())return;
  const photo=await compressPhoto(file);
  if(file&&!photo){toast('تعذر قراءة صورة الإيصال، جرّب صورة أخرى');return;}
  const id='p'+Date.now();
- try{ await push('payments/'+id,{apt:Number(document.getElementById('payApt').value),amount:Number(document.getElementById('payAmount').value),date:document.getElementById('payDate').value,note:document.getElementById('payNote').value.trim(),photo}); }catch(err){toast('لم تُحفظ الدفعة، تحقق من الاتصال وحاول مرة أخرى');return;}
+ try{ await push('payments/'+id,{apt:Number(document.getElementById('payApt').value),amount:moneyVal(document.getElementById('payAmount').value),date:document.getElementById('payDate').value,note:document.getElementById('payNote').value.trim(),photo}); }catch(err){toast('لم تُحفظ الدفعة، تحقق من الاتصال وحاول مرة أخرى');return;}
  e.target.reset();document.getElementById('payPhotoName').textContent=''; initDates(); toast('تم تسجيل الدفعة ✓');}
 async function addExpense(e){e.preventDefault(); if(!requireAdmin())return;
  const file=document.getElementById('expPhoto').files[0];
  const photo=await compressPhoto(file);
  if(file&&!photo){toast('تعذر قراءة صورة الفاتورة، جرّب صورة أخرى');return;}
  const id='e'+Date.now();
- try{ await push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:Number(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim(),photo}); }catch(err){toast('لم يُحفظ المصروف، تحقق من الاتصال وحاول مرة أخرى');return;}
+ try{ await push('expenses/'+id,{category:document.getElementById('expCategory').value,amount:moneyVal(document.getElementById('expAmount').value),date:document.getElementById('expDate').value,note:document.getElementById('expNote').value.trim(),photo}); }catch(err){toast('لم يُحفظ المصروف، تحقق من الاتصال وحاول مرة أخرى');return;}
  e.target.reset();document.getElementById('expPhotoName').textContent=''; initDates(); toast('تم تسجيل المصروف ✓');}
 function addPlannedExpenses(){ if(!requireAdmin())return;
  if(!confirm('تسجيل المصروفات الشهرية المتوقعة كلها بتاريخ اليوم؟'))return;
@@ -554,10 +555,10 @@ function addPlannedExpenses(){ if(!requireAdmin())return;
 function delEntry(kind,id){ if(!requireAdmin())return; if(confirm('حذف هذا السجل؟')&&dbRef&&firebase.auth().currentUser) dbRef.child(kind+'/'+id).remove(); }
 function saveSettings(e){e.preventDefault(); if(!requireAdmin())return;
  if(!dbRef||!firebase.auth().currentUser){toast('غير متصل، سجّل الدخول وحاول مرة أخرى');return;}
- dbRef.child('settings').update({fee:Number(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:Number(document.getElementById('setOpening').value||0)});
+ dbRef.child('settings').update({fee:moneyVal(document.getElementById('setFee').value||0),startMonth:document.getElementById('setStart').value,opening:moneyVal(document.getElementById('setOpening').value||0)});
  toast('تم حفظ الإعدادات ✓');}
 function saveFees(){ if(!requireAdmin())return;
- const fees={}; document.querySelectorAll('[data-fee-apt]').forEach(inp=>{if(inp.value!=='')fees[inp.dataset.feeApt]=Number(inp.value);});
+ const fees={}; document.querySelectorAll('[data-fee-apt]').forEach(inp=>{if(inp.value!=='')fees[inp.dataset.feeApt]=moneyVal(inp.value);});
  push('settings/fees',fees); toast('تم حفظ الرسوم الخاصة ✓');}
 function saveNames(){ if(!requireAdmin())return;
  const names={}; document.querySelectorAll('[data-name-apt]').forEach(inp=>{if(inp.value.trim())names[inp.dataset.nameApt]=inp.value.trim();});
