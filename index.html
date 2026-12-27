@@ -76,21 +76,6 @@
   </form>
  </section>
 
- <section id="sessionBar" class="card p-3 hidden">
-  <div class="flex items-center justify-between gap-2 flex-wrap">
-   <span id="sessionBarText" class="text-sm font-black text-slate-700"></span>
-   <button type="button" onclick="logout()" class="text-xs font-extrabold px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-700">تبديل الحساب / تسجيل الخروج</button>
-  </div>
-  <div id="adminPreviewWrap" class="hidden mt-3 bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-2">
-   <p class="text-sm font-black text-amber-900">معاينة وضع المالك</p>
-   <div class="flex gap-2">
-    <select id="adminPreviewApt" class="flex-1"></select>
-    <button type="button" onclick="setPreviewApt()" class="btn bg-[#14532d] text-white text-sm">معاينة</button>
-    <button type="button" id="exitPreviewBtn" onclick="exitPreview()" class="btn bg-slate-100 text-slate-700 text-sm hidden">خروج من المعاينة</button>
-   </div>
-  </div>
- </section>
-
  <!-- لوحة المدير -->
  
  <!-- صفحات التنقل السفلي -->
@@ -387,13 +372,9 @@ const NAV_ICONS={
  report:'<svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/><path d="M7.5 9.5 12 6l4.5 2.5"/></svg>',
  settings:'<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>'
 };
-let previewApt=null;
-function viewSession(){return (previewApt&&session&&session.role==='admin')?{role:'owner',apt:previewApt}:session;}
-function setPreviewApt(){const v=Number(document.getElementById('adminPreviewApt').value);if(!v)return;previewApt=v;currentTab='home';render();}
-function exitPreview(){previewApt=null;currentTab='home';render();}
 function navTabs(){
  if(!session) return [];
- return viewSession().role==='admin'
+ return session.role==='admin'
   ? [['home','الرئيسية'],['expenses','المصروفات'],['payments','المدفوعات'],['report','التقرير'],['settings','الإعدادات']]
   : [['home','الرئيسية'],['expenses','المصروفات'],['payments','مدفوعاتي']];
 }
@@ -409,8 +390,8 @@ function applyNav(){
  const logged=!!session;
  document.getElementById('bottomNav').classList.toggle('hidden',!logged);
  document.getElementById('logoutBtn').classList.toggle('hidden',!logged);
- document.querySelectorAll('.admin-only').forEach(el=>el.classList.toggle('hidden',!(logged&&viewSession().role==='admin')));
- document.querySelectorAll('.owner-only').forEach(el=>el.classList.toggle('hidden',!(logged&&viewSession().role==='owner')));
+ document.querySelectorAll('.admin-only').forEach(el=>el.classList.toggle('hidden',!(logged&&session.role==='admin')));
+ document.querySelectorAll('.owner-only').forEach(el=>el.classList.toggle('hidden',!(logged&&session.role==='owner')));
  if(!logged){document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));return;}
  document.getElementById('bottomNavInner').innerHTML=navTabs().map(([id,label])=>
   `<button type="button" class="navBtn" data-tab="${id}" onclick="showPage('${id}')"><span class="navIco">${NAV_ICONS[id]}</span>${label}</button>`).join('');
@@ -420,14 +401,9 @@ function applyNav(){
 function render(){
  const _bb=buildingBalance();const _el=document.getElementById('buildingBalance');_el.textContent=session?fmt(_bb):'—';_el.style.color=_bb<0?'#ff5a5a':(_bb>0?'#4ade80':'#ffffff');
  const logged=!!session;
- const _sb=document.getElementById('sessionBar');_sb.classList.toggle('hidden',!logged);
- if(logged){document.getElementById('sessionBarText').textContent=previewApt?('أنت داخل كمدير — معاينة مالك: '+ownerName(previewApt)):(session.role==='admin'?'أنت داخل كمدير العمارة':'أنت داخل كمالك: '+ownerName(session.apt));
-  document.getElementById('adminPreviewWrap').classList.toggle('hidden',session.role!=='admin');
-  document.getElementById('exitPreviewBtn').classList.toggle('hidden',!previewApt);
-  const _ps=document.getElementById('adminPreviewApt');if(session.role==='admin'&&!_ps.options.length){_ps.innerHTML=Array.from({length:10},(_,k)=>`<option value="${k+1}">${aptLabel(k+1)}</option>`).join('');}}
  document.getElementById('authLoading').classList.toggle('hidden',authChecked);
  document.getElementById('loginCard').classList.toggle('hidden',logged||!authChecked);
- document.getElementById('budgetViewOnly').classList.toggle('hidden',!(logged&&viewSession().role==='owner'));
+ document.getElementById('budgetViewOnly').classList.toggle('hidden',!(logged&&session.role==='owner'));
  renderPlanned();
  applyNav();
  // المصروفات
@@ -442,10 +418,10 @@ function render(){
    <div class="space-y-1 px-2 pb-2">${items.map(([id,e])=>`
     <div class="flex justify-between items-center bg-white rounded-xl px-3 py-2">
      <span class="flex items-center gap-2">${e.photo?`<img src="${e.photo}" onclick="viewPhoto('${id}')" class="w-10 h-10 rounded-lg object-cover border cursor-pointer" title="عرض الفاتورة">`:''}<span>${e.category}${e.note?' — '+e.note:''} <span class="text-slate-400 text-xs">${e.date||''}</span></span></span>
-     <span class="text-red-600 font-black">${fmt(e.amount)}${viewSession()&&viewSession().role==='admin'?` <button class="text-slate-400" onclick="delEntry('expenses','${id}')">✕</button>`:''}</span>
+     <span class="text-red-600 font-black">${fmt(e.amount)}${session&&session.role==='admin'?` <button class="text-slate-400" onclick="delEntry('expenses','${id}')">✕</button>`:''}</span>
     </div>`).join('')}</div></details>`;}).join(''):'<p class="text-slate-400">لا توجد مصروفات مسجلة بعد.</p>';
  if(!logged) return;
- if(viewSession().role==='admin'){
+ if(session.role==='admin'){
   document.getElementById('sumCollected').textContent=fmt(totalPayments());
   document.getElementById('sumExpenses').textContent=fmt(totalExpenses());
   document.getElementById('sumCollectTarget').textContent=fmt(COLLECT_TARGET);
@@ -475,7 +451,7 @@ function render(){
    [['رصيد العمارة الحالي',fmt(buildingBalance())],['إجمالي المحصّل',fmt(totalPayments())],['المطلوب تحصيله',fmt(COLLECT_TARGET)],['لم يتم تحصيله',fmt(uncollected())],['إجمالي المصروفات',fmt(totalExpenses())],['رسوم البنود الشهرية',fmt(bd.totalBudget)],['المستهلك في '+budgetMonth,fmt(bd.totalSpent)]]
    .map(([k,v])=>`<div class="flex justify-between bg-slate-50 rounded-xl px-3 py-2"><span>${k}</span><span class="font-black">${v}</span></div>`).join('');
  } else {
-  const n=viewSession().apt, bal=aptBalance(n);
+  const n=session.apt, bal=aptBalance(n);
   document.getElementById('ownerTitle').textContent=ownerName(n);
   document.getElementById('ownerStatus').innerHTML=`
    <div class="grid grid-cols-3 gap-2 text-center">
@@ -510,7 +486,7 @@ async function doLogin(e){
  toast('تم تسجيل الدخول بنجاح');
 }
 async function logout(){
- session=null;previewApt=null;
+ session=null;
  try{await firebase.auth().signOut();}catch(e){}
  try{localStorage.removeItem('finance_session');}catch(e){}
  render();
