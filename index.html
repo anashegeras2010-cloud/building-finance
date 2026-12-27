@@ -113,7 +113,8 @@
   </div>
   <div id="budgetViewOnly" class="hidden text-[11px] font-black text-slate-600 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 mb-2">👁️ للاطلاع فقط — يمكنك التنقل بين الشهور، والتعديل للمدير فقط</div>
   <div class="flex w-full justify-center gap-2 mb-3 text-[11px] font-black">
-   <span class="flex-1 max-w-[220px] text-center bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-3 py-1 rounded-xl">أخضر = فائض / متبقي</span>
+   <span class="flex-1 max-w-[220px] text-center bg-[#dcf2e3] text-emerald-900 border border-emerald-200 px-3 py-1 rounded-xl">أخضر = فائض</span>
+   <span class="flex-1 max-w-[220px] text-center bg-slate-100 text-slate-500 border border-slate-200 px-3 py-1 rounded-xl">-- = لا فائض/عجز</span>
    <span class="flex-1 max-w-[220px] text-center bg-[#fde2e2] text-red-900 border border-red-200 px-3 py-1 rounded-xl">أحمر = عجز</span>
   </div>
   <div id="plannedList" class="space-y-2 text-sm font-bold"></div>
@@ -322,13 +323,14 @@ function expenseCategory(e){
 function setBudgetMonth(v){if(v){budgetMonth=v;renderPlanned();}}
 function shiftBudgetMonth(d){const[y,m]=budgetMonth.split('-').map(Number);const dt=new Date(y,m-1+d,1);budgetMonth=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');renderPlanned();}
 function budgetState(budget,spent){
- // تبدأ كل البنود من صفر: لا صرف أو صرف كامل = متبقي 0، صرف جزئي = فائض، تجاوز = عجز
+ // لا صرف أو صرف كامل = -- ، صرف جزئي = فائض مع القيمة، تجاوز = عجز مع القيمة
  if(spent>budget) return {label:'عجز',value:spent-budget,deficit:true};
  if(spent>0&&spent<budget) return {label:'فائض',value:budget-spent,deficit:false};
- return {label:'متبقي',value:0,deficit:false};
+ return {label:'--',value:null,deficit:false,neutral:true};
 }
 function budgetBadge(budget,spent){
  const st=budgetState(budget,spent);
+ if(st.neutral) return `<span class="block text-center bg-slate-100 text-slate-500 border border-slate-200 px-4 py-1.5 rounded-xl whitespace-nowrap"><span class="block text-sm font-black leading-tight py-[7px]">--</span></span>`;
  const cls=st.deficit?'bg-[#fde2e2] text-red-900 border-red-200':'bg-[#dcf2e3] text-emerald-900 border-emerald-200';
  return `<span class="block text-center ${cls} border px-4 py-1.5 rounded-xl whitespace-nowrap"><span class="block text-[11px] font-bold leading-tight">${st.label}</span><span class="block text-sm font-black leading-tight">${fmt(st.value)}</span></span>`;
 }
@@ -574,7 +576,7 @@ function printReport(){ if(!requireAdmin())return;
  const bd=budgetData(budgetMonth);
  const [by,bm]=budgetMonth.split('-').map(Number);
  const budgetMonthLabel=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][bm-1]+' '+by;
- const diffCell=(budget,sp)=>{const st=budgetState(budget,sp);const bg=st.deficit?'#fde2e2':'#dcf2e3';const fg=st.deficit?'#7f1d1d':'#14532d';const bd=st.deficit?'#f3c2c2':'#bbdfc6';return '<span style="display:inline-block;text-align:center;background:'+bg+';color:'+fg+';border:1px solid '+bd+';border-radius:10px;padding:3px 14px"><span style="display:block;font-size:11px">'+st.label+'</span><b>'+fmt(st.value)+'</b></span>';};
+ const diffCell=(budget,sp)=>{const st=budgetState(budget,sp);if(st.neutral)return '<span style="display:inline-block;text-align:center;background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0;border-radius:10px;padding:3px 14px"><b>--</b></span>';const bg=st.deficit?'#fde2e2':'#dcf2e3';const fg=st.deficit?'#7f1d1d':'#14532d';const bd=st.deficit?'#f3c2c2':'#bbdfc6';return '<span style="display:inline-block;text-align:center;background:'+bg+';color:'+fg+';border:1px solid '+bd+';border-radius:10px;padding:3px 14px"><span style="display:block;font-size:11px">'+st.label+'</span><b>'+fmt(st.value)+'</b></span>';};
  const budgetRows=PLANNED.map(([n,a])=>[n,fmt(a),fmt(bd.spent[n]),diffCell(a,bd.spent[n])]);
  if(bd.other>0) budgetRows.push(['أخرى / غير مصنفة',fmt(0),fmt(bd.other),diffCell(0,bd.other)]);
  budgetRows.push(['<b>الإجمالي</b>','<b>'+fmt(bd.totalBudget)+'</b>','<b>'+fmt(bd.totalSpent)+'</b>',diffCell(bd.totalBudget,bd.totalSpent)]);
@@ -586,7 +588,7 @@ function printReport(){ if(!requireAdmin())return;
  <div class="sum"><div>رصيد العمارة: ${fmt(buildingBalance())}</div><div>إجمالي المحصّل: ${fmt(totalPayments())}</div><div>إجمالي المصروفات: ${fmt(totalExpenses())}</div></div>
  <h2>حالة الشقق</h2><table><tr><th>الشقة</th><th>الرسوم الشهرية</th><th>المدفوع</th><th>المتبقي عليه</th></tr>${rows(aptRows)}</table>
  <h2>تفصيل المستحق بالأشهر</h2><table><tr><th>الشقة</th><th>الأشهر المستحقة</th><th>إجمالي المستحق</th><th>المتبقي عليه</th></tr>${rows(detailRows)}</table>
- <h2>متابعة المصروفات الشهرية — ${budgetMonthLabel}</h2><table><tr><th>البند</th><th>الرسوم</th><th>المستهلك</th><th>المتبقي / الفائض / العجز</th></tr>${rows(budgetRows)}</table>
+ <h2>متابعة المصروفات الشهرية — ${budgetMonthLabel}</h2><table><tr><th>البند</th><th>الرسوم</th><th>المستهلك</th><th>الفائض / العجز</th></tr>${rows(budgetRows)}</table>
  <h2>المصروفات</h2><table><tr><th>التاريخ</th><th>البند</th><th>الملاحظة</th><th>المبلغ</th><th>الفاتورة</th></tr>${rows(exps.map(([,e])=>[e.date||'',e.category,e.note||'',fmt(e.amount),e.photo?'<img src="'+e.photo+'">':'—']))}</table>
  <h2>دفعات الملاك</h2><table><tr><th>التاريخ</th><th>الشقة</th><th>الملاحظة</th><th>المبلغ</th><th>الإيصال</th></tr>${rows(pays.map(([,x])=>[x.date||'',aptLabel(x.apt),x.note||'',fmt(x.amount),x.photo?'<img src="'+x.photo+'">':'—']))}</table>
  </body></html>`);
