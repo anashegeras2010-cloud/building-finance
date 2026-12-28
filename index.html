@@ -456,7 +456,7 @@ function render(){
   document.getElementById('ownerStatus').innerHTML=`
    <div class="grid grid-cols-3 gap-2 text-center">
     <div class="bg-slate-50 border border-slate-200 rounded-2xl py-3 px-1"><div class="text-xl">🧾</div><div class="text-[11px] font-bold text-slate-500 mt-1">الرسوم الشهرية</div><div class="font-black">${fmt(aptFee(n))}</div></div>
-    <div class="bg-amber-50 border border-amber-200 rounded-2xl py-3 px-1"><div class="text-xl">📌</div><div class="text-[11px] font-bold text-slate-500 mt-1">المستحق عليك</div><div class="font-black">${fmt(monthsDue()*aptFee(n))}</div></div>
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl py-3 px-1"><div class="text-xl">📌</div><div class="text-[11px] font-bold text-slate-500 mt-1">المتبقي عليك</div><div class="font-black">${fmt(Math.max(0,aptRemaining(n)))}</div></div>
     <div class="bg-emerald-50 border border-emerald-200 rounded-2xl py-3 px-1"><div class="text-xl">✅</div><div class="text-[11px] font-bold text-slate-500 mt-1">دفعت</div><div class="font-black text-emerald-700">${fmt(aptPaid(n))}</div></div>
    </div><div class="flex flex-wrap gap-2 justify-center mt-3">${statusBadges(n)}</div>`;
   const pays=Object.entries(data.payments||{}).filter(([,p])=>Number(p.apt)===n).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
