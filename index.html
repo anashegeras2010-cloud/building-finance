@@ -136,7 +136,7 @@
 </div>
 
 <section id="expensesCard" class="card p-4">
-  <div class="flex justify-between items-center mb-2"><h3 class="font-black flex-1 flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">💸</span> مصروفات العمارة</h3></div>
+  <div class="flex justify-between items-center gap-2 mb-2"><h3 class="font-black flex-1 flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">💸</span> مصروفات العمارة</h3><button type="button" class="admin-only hidden btn bg-[#14532d] text-white !py-2 !px-3 text-xs whitespace-nowrap" onclick="downloadAllInvoices('expenses')" title="تنزيل كل فواتير المصروفات في ملف ZIP واحد">⬇️ كل الفواتير</button></div>
   <div id="expensesList" class="space-y-1 text-sm font-bold"></div>
  </section>
 
@@ -160,7 +160,7 @@
 </div>
 
   <div class="admin-only card p-4">
-   <h3 class="font-black mb-2">دفعات الملاك</h3>
+   <div class="flex justify-between items-center gap-2 mb-2"><h3 class="font-black">دفعات الملاك</h3><button type="button" class="btn bg-[#14532d] text-white !py-2 !px-3 text-xs whitespace-nowrap" onclick="downloadAllInvoices('payments')" title="تنزيل كل إيصالات المدفوعات في ملف ZIP واحد">⬇️ كل الإيصالات</button></div>
    <div id="adminPaymentsList" class="space-y-1 text-sm font-bold"></div>
   </div>
 <div class="owner-only space-y-4">
@@ -218,7 +218,11 @@
   <div id="aptModalPays" class="space-y-1 text-sm font-bold"></div>
  </div>
 </div>
-<div id="photoModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onclick="this.classList.add('hidden')"><img id="photoModalImg" class="max-w-full max-h-full rounded-2xl shadow-2xl"></div>
+<div id="photoModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+ <img id="photoModalImg" class="max-w-full max-h-full rounded-2xl shadow-2xl">
+ <button type="button" class="absolute top-4 left-4 w-11 h-11 rounded-full bg-white/15 text-white text-xl font-black" onclick="document.getElementById('photoModal').classList.add('hidden')" title="إغلاق">✕</button>
+ <button type="button" id="photoDownloadBtn" class="admin-only hidden absolute bottom-6 inset-x-0 mx-auto w-max btn bg-emerald-600 text-white shadow-2xl" onclick="event.stopPropagation();downloadCurrentPhoto()" title="تنزيل هذه الصورة في الجهاز">⬇️ تنزيل الصورة</button>
+</div>
 <div id="toast" class="hidden fixed inset-x-4 z-50" style="bottom:calc(96px + env(safe-area-inset-bottom)) text-center"><span id="toastText" class="inline-block bg-[#14532d] text-white font-black px-5 py-3 rounded-2xl shadow-xl"></span></div>
 
 <script>
@@ -511,8 +515,122 @@ function openApt(n){ if(!requireAdmin())return;
    <span class="text-emerald-700 font-black">${fmt(x.amount)} <button class="text-slate-400" onclick="delEntry('payments','${pid}');setTimeout(()=>openApt(${n}),400)">✕</button></span>
   </div>`).join(''):'<p class="text-slate-400">لا توجد دفعات مسجلة لهذه الشقة بعد.</p>';
  document.getElementById('aptModal').classList.remove('hidden');}
-function viewPayPhoto(id){const e=(data.payments||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
-function viewPhoto(id){const e=(data.expenses||{})[id];if(e&&e.photo){document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
+let currentPhoto=null;
+function viewPayPhoto(id){const e=(data.payments||{})[id];if(e&&e.photo){currentPhoto={kind:'payments',id};document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
+function viewPhoto(id){const e=(data.expenses||{})[id];if(e&&e.photo){currentPhoto={kind:'expenses',id};document.getElementById('photoModalImg').src=e.photo;document.getElementById('photoModal').classList.remove('hidden');}}
+
+// ===== تنزيل الفواتير والإيصالات (للمدير فقط) =====
+function safeFileName(t){return String(t||'').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'')||'بدون-اسم';}
+function photoExt(photo,blob){
+ const m=/^data:image\/([a-z0-9.+-]+)/i.exec(photo||'');
+ let ext=m?m[1].toLowerCase():'';
+ if(!ext&&blob&&blob.type)ext=(blob.type.split('/')[1]||'').toLowerCase();
+ if(!ext){const u=/\.([a-z0-9]{3,4})(?:[?#]|$)/i.exec(photo||'');ext=u?u[1].toLowerCase():'jpg';}
+ if(ext==='jpeg')ext='jpg'; if(ext==='svg+xml')ext='svg';
+ return ext;
+}
+function invoiceFileName(kind,rec,ext){
+ const date=safeFileName(rec.date||'بدون-تاريخ');
+ const amt=Number(rec.amount||0).toFixed(2);
+ if(kind==='expenses')return safeFileName('مصروف_'+date+'_'+(rec.category||'مصروف')+(rec.note?'_'+rec.note:'')+'_'+amt+'ر.س')+'.'+ext;
+ const nm=((data.names||{})[rec.apt]||'').trim();
+ return safeFileName('إيصال-دفعة_شقة'+(rec.apt||'')+(nm?'_'+nm:'')+'_'+date+'_'+amt+'ر.س')+'.'+ext;
+}
+async function photoToBlob(photo){
+ if(!photo)throw new Error('no-photo');
+ if(photo.startsWith('data:')){
+  const comma=photo.indexOf(',');const head=photo.slice(0,comma);const body=photo.slice(comma+1);
+  const mime=(/data:([^;]+)/.exec(head)||[])[1]||'image/jpeg';
+  if(/;base64/i.test(head)){
+   const bin=atob(body);const bytes=new Uint8Array(bin.length);
+   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+   return new Blob([bytes],{type:mime});
+  }
+  return new Blob([decodeURIComponent(body)],{type:mime});
+ }
+ const r=await fetch(photo);if(!r.ok)throw new Error('fetch '+r.status);
+ return await r.blob();
+}
+function saveBlob(blob,filename){
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download=filename;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+async function downloadCurrentPhoto(){
+ if(!requireAdmin())return;
+ if(!currentPhoto){toast('لا توجد صورة معروضة');return;}
+ const rec=(data[currentPhoto.kind]||{})[currentPhoto.id];
+ if(!rec||!rec.photo){toast('لا توجد صورة لهذا السجل');return;}
+ try{
+  const blob=await photoToBlob(rec.photo);
+  saveBlob(blob,invoiceFileName(currentPhoto.kind,rec,photoExt(rec.photo,blob)));
+  toast('تم تنزيل الصورة');
+ }catch(e){toast('تعذر تنزيل الصورة، جرّب مرة أخرى');}
+}
+// ZIP بدون ضغط (store) — يعمل دون مكتبات خارجية
+const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function makeZipBlob(files){
+ const enc=new TextEncoder();const chunks=[];const central=[];let offset=0;
+ const now=new Date();
+ const dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((Math.floor(now.getSeconds()/2))&31);
+ const dosDate=(((Math.max(0,now.getFullYear()-1980))&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+ files.forEach(f=>{
+  const nameBytes=enc.encode(f.name);const crc=crc32(f.bytes);const size=f.bytes.length;
+  const local=new DataView(new ArrayBuffer(30));
+  local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);local.setUint16(6,0x0800,true);
+  local.setUint16(8,0,true);local.setUint16(10,dosTime,true);local.setUint16(12,dosDate,true);
+  local.setUint32(14,crc,true);local.setUint32(18,size,true);local.setUint32(22,size,true);
+  local.setUint16(26,nameBytes.length,true);local.setUint16(28,0,true);
+  chunks.push(new Uint8Array(local.buffer),nameBytes,f.bytes);
+  const cen=new DataView(new ArrayBuffer(46));
+  cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+  cen.setUint16(8,0x0800,true);cen.setUint16(10,0,true);cen.setUint16(12,dosTime,true);cen.setUint16(14,dosDate,true);
+  cen.setUint32(16,crc,true);cen.setUint32(20,size,true);cen.setUint32(24,size,true);
+  cen.setUint16(28,nameBytes.length,true);cen.setUint32(42,offset,true);
+  central.push(new Uint8Array(cen.buffer),nameBytes);
+  offset+=30+nameBytes.length+size;
+ });
+ const centralSize=central.reduce((s,c)=>s+c.length,0);
+ const end=new DataView(new ArrayBuffer(22));
+ end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+ end.setUint32(12,centralSize,true);end.setUint32(16,offset,true);
+ return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:'application/zip'});
+}
+function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
+async function downloadAllInvoices(kind){
+ if(!requireAdmin())return;
+ const isExp=kind==='expenses';
+ const entries=Object.entries(data[kind]||{}).sort((a,b)=>(a[1].date||'').localeCompare(b[1].date||''));
+ const withPhoto=entries.filter(([,r])=>r&&r.photo);
+ const skipped=entries.length-withPhoto.length;
+ if(!withPhoto.length){toast(isExp?'لا توجد فواتير مصروفات بصور لتنزيلها':'لا توجد إيصالات مدفوعات بصور لتنزيلها');return;}
+ toast('جارٍ تجهيز ملف التنزيل…');
+ const files=[];const used=new Set();let failed=0;
+ const rows=[['التاريخ',isExp?'البند':'الشقة','المالك','المبلغ (ر.س)','الملاحظة','اسم الملف']];
+ for(const [,rec] of withPhoto){
+  try{
+   const blob=await photoToBlob(rec.photo);
+   let name=invoiceFileName(kind,rec,photoExt(rec.photo,blob));
+   if(used.has(name)){const dot=name.lastIndexOf('.');let i=2;let cand;
+    do{cand=name.slice(0,dot)+'-'+(i++)+name.slice(dot);}while(used.has(cand));name=cand;}
+   used.add(name);
+   files.push({name,bytes:new Uint8Array(await blob.arrayBuffer())});
+   rows.push([rec.date||'',isExp?(rec.category||''):('شقة '+(rec.apt||'')),isExp?'':(((data.names||{})[rec.apt]||'').trim()),Number(rec.amount||0).toFixed(2),rec.note||'',name]);
+  }catch(e){failed++;rows.push([rec.date||'',isExp?(rec.category||''):('شقة '+(rec.apt||'')),isExp?'':(((data.names||{})[rec.apt]||'').trim()),Number(rec.amount||0).toFixed(2),rec.note||'','تعذر تنزيل الصورة']);}
+ }
+ entries.filter(([,r])=>!(r&&r.photo)).forEach(([,rec])=>{
+  rows.push([rec.date||'',isExp?(rec.category||''):('شقة '+(rec.apt||'')),isExp?'':(((data.names||{})[rec.apt]||'').trim()),Number(rec.amount||0).toFixed(2),rec.note||'','بدون صورة']);
+ });
+ if(!files.length){toast('تعذر تنزيل الصور، جرّب مرة أخرى');return;}
+ const csv='\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+ files.push({name:isExp?'فهرس-فواتير-المصروفات.csv':'فهرس-إيصالات-المدفوعات.csv',bytes:new TextEncoder().encode(csv)});
+ const today=new Date().toISOString().slice(0,10);
+ saveBlob(makeZipBlob(files),(isExp?'فواتير-المصروفات':'إيصالات-المدفوعات')+'-عمارة11-'+today+'.zip');
+ const ok=files.length-1;
+ toast('تم تنزيل '+ok+(isExp?' فاتورة':' إيصال')+' في ملف ZIP'+(skipped?' — تخطي '+skipped+' بدون صورة':'')+(failed?' — تعذر '+failed:''));
+}
 async function addPayment(e){e.preventDefault(); if(!requireAdmin())return;
  const file=document.getElementById('payPhoto').files[0];
  const photo=await compressPhoto(file);
