@@ -105,7 +105,7 @@
  </div>
  <div id="page-expenses" class="page space-y-4 hidden">
 <section id="plannedCard" class="card p-4">
-  <h3 class="font-black mb-3 w-full flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">📋</span> متابعة المصروفات الشهرية</h3>
+  <h3 class="font-black mb-3 w-full flex items-center gap-2 bg-emerald-100 border border-emerald-300 rounded-2xl px-3 py-3 text-emerald-900"><span class="text-2xl">📋</span> متابعة مصروفات الدورة (23–22)</h3>
   <div class="flex items-center gap-2 mb-2">
    <button type="button" class="btn bg-slate-100 !py-2 !px-3" onclick="shiftBudgetMonth(-1)" title="الشهر السابق">‹</button>
    <input id="budgetMonth" type="month" class="flex-1 text-center font-black" onchange="setBudgetMonth(this.value)">
@@ -177,7 +177,7 @@
    <h3 class="font-black mb-3">تقرير المالية</h3>
    <div id="reportSummary" class="space-y-1 text-sm font-bold mb-3"></div>
    <button id="printBtn" class="btn w-full bg-[#14532d] text-white" onclick="printReport()">🖨️ طباعة التقرير</button>
-   <p class="text-[11px] font-bold text-slate-500 mt-2">يشمل التقرير حالة الشقق، تفصيل المستحق بالأشهر، متابعة المصروفات الشهرية للشهر المختار في صفحة المصروفات، المصروفات ودفعات الملاك.</p>
+   <p class="text-[11px] font-bold text-slate-500 mt-2">يشمل التقرير حالة الشقق، تفصيل المستحق بالأشهر، متابعة مصروفات الدورة (23–22) للشهر المختار في صفحة المصروفات، المصروفات ودفعات الملاك.</p>
   </div>
  </div>
  <div id="page-settings" class="page space-y-4 hidden">
@@ -250,7 +250,7 @@ const COLLECT_TARGET=1990;
 const PLANNED=[['راتب الحارس',1000],['فواتير الكهرباء',350],['صيانة المصعد',240],['النظافة',200],['الغاز',174],['صيانة عامة',26]];
 const CLIENT_ID=Math.random().toString(36).slice(2);
 let loginMode='owner', session=null;
-let budgetMonth=new Date().toISOString().slice(0,7); // {role:'admin'} | {role:'owner',apt:n}
+let budgetMonth=currentCycleKey(); // {role:'admin'} | {role:'owner',apt:n}
 let data={settings:{fee:0,startMonth:'',opening:0},names:{},payments:{},expenses:{}};
 let dbRef=null;
 
@@ -328,7 +328,7 @@ function shiftBudgetMonth(d){const[y,m]=budgetMonth.split('-').map(Number);const
 function budgetData(month){
  const spent={}; PLANNED.forEach(([n])=>spent[n]=0); let other=0;
  Object.values(data.expenses||{}).forEach(e=>{
-  if((e.date||'').slice(0,7)!==month) return;
+  if(paymentCycleKey(e.date)!==month) return;
   const c=expenseCategory(e), amt=Number(e.amount||0);
   if(c==='أخرى') other+=amt; else spent[c]+=amt;
  });
@@ -358,7 +358,7 @@ function renderPlanned(){
  html+=`<div class="rounded-2xl px-3 py-3 border border-amber-200 bg-amber-50">
    <div class="flex justify-between items-center gap-2">
     <div class="min-w-0">
-     <div class="font-black text-base">الإجمالي الشهري</div>
+     <div class="font-black text-base">إجمالي الدورة</div>
      <div class="text-sm text-slate-600 font-black mt-1">رسومه: <b class="text-slate-800">${fmt(totalBudget)}</b></div>
      <div class="text-sm text-slate-600 font-black mt-0.5">المستهلك: <b class="${totalSpent>totalBudget?'text-red-700':'text-slate-800'}">${fmt(totalSpent)}</b></div>
     </div>
@@ -413,8 +413,8 @@ function render(){
  // المصروفات
  const exps=Object.entries(data.expenses||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
  const byMonth={};
- exps.forEach(([id,e])=>{const k=(e.date||'').slice(0,7)||'بدون تاريخ';(byMonth[k]=byMonth[k]||[]).push([id,e]);});
- const monthName=k=>{if(k==='بدون تاريخ')return k;const[y,m]=k.split('-');return new Date(y,m-1,1).toLocaleDateString('ar-SA',{month:'long',year:'numeric'});};
+ exps.forEach(([id,e])=>{const k=paymentCycleKey(e.date)||'بدون تاريخ';(byMonth[k]=byMonth[k]||[]).push([id,e]);});
+ const monthName=k=>{if(k==='بدون تاريخ')return k;const[y,m]=k.split('-');return 'دورة 23 '+new Date(y,m-1,1).toLocaleDateString('ar-SA',{month:'long',year:'numeric'})+' إلى 22 '+new Date(y,m,1).toLocaleDateString('ar-SA',{month:'long',year:'numeric'});};
  document.getElementById('expensesList').innerHTML=exps.length?Object.keys(byMonth).sort().reverse().map(k=>{
   const items=byMonth[k], tot=items.reduce((s,[,e])=>s+Number(e.amount||0),0);
   return `<details class="bg-slate-50 rounded-2xl border border-slate-200" ${k===Object.keys(byMonth).sort().reverse()[0]?'open':''}>
@@ -673,7 +673,7 @@ function printReport(){ if(!requireAdmin())return;
  if(startParts.length===2){let y=startParts[0],m=startParts[1]-1;const now=new Date();const [ey,em]=currentCycleKey().split('-').map(Number);while(y<ey||(y===ey&&m<=em-1)){dueMonths.push('دورة 23 '+monthNames[m]+' '+y);m++;if(m>11){m=0;y++;}}}
  const bd=budgetData(budgetMonth);
  const [by,bm]=budgetMonth.split('-').map(Number);
- const budgetMonthLabel=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][bm-1]+' '+by;
+ const budgetMonthLabel='23 '+['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][bm-1]+' '+by+' إلى 22 '+monthNames[bm%12]+' '+(bm===12?by+1:by);
  const budgetRows=PLANNED.map(([n,a])=>[n,fmt(a),fmt(bd.spent[n])]);
  if(bd.other>0) budgetRows.push(['أخرى / غير مصنفة',fmt(0),fmt(bd.other)]);
  budgetRows.push(['<b>الإجمالي</b>','<b>'+fmt(bd.totalBudget)+'</b>','<b>'+fmt(bd.totalSpent)+'</b>']);
@@ -685,7 +685,7 @@ function printReport(){ if(!requireAdmin())return;
  <div class="sum"><div>رصيد العمارة: ${fmt(buildingBalance())}</div><div>إجمالي المحصّل: ${fmt(totalPayments())}</div><div>إجمالي المصروفات: ${fmt(totalExpenses())}</div><div>المطلوب تحصيله: ${fmt(COLLECT_TARGET)}</div><div>لم يتم تحصيله: ${fmt(uncollected())}</div></div>
  <h2>حالة الشقق</h2><table><tr><th>الشقة</th><th>الرسوم الشهرية</th><th>المدفوع</th><th>المتبقي عليه</th></tr>${rows(aptRows)}</table>
  <h2>تفصيل المستحق بالدورات</h2><table><tr><th>الشقة</th><th>الدورات المستحقة</th><th>إجمالي المستحق</th><th>المتبقي عليه</th></tr>${rows(detailRows)}</table>
- <h2>متابعة المصروفات الشهرية — ${budgetMonthLabel}</h2><table><tr><th>البند</th><th>الرسوم</th><th>المستهلك</th></tr>${rows(budgetRows)}</table>
+ <h2>متابعة مصروفات الدورة (23–22) — ${budgetMonthLabel}</h2><table><tr><th>البند</th><th>الرسوم</th><th>المستهلك</th></tr>${rows(budgetRows)}</table>
  <h2>المصروفات</h2><table><tr><th>التاريخ</th><th>البند</th><th>الملاحظة</th><th>المبلغ</th><th>الفاتورة</th></tr>${rows(exps.map(([,e])=>[e.date||'',e.category,e.note||'',fmt(e.amount),e.photo?'<img src="'+e.photo+'">':'—']))}</table>
  <h2>دفعات الملاك</h2><table><tr><th>التاريخ</th><th>الشقة</th><th>الملاحظة</th><th>المبلغ</th><th>الإيصال</th></tr>${rows(pays.map(([,x])=>[x.date||'',aptLabel(x.apt),x.note||'',fmt(x.amount),x.photo?'<img src="'+x.photo+'">':'—']))}</table>
  </body></html>`);
