@@ -257,10 +257,10 @@ let dbRef=null;
 function fmt(n){return Number(n||0).toLocaleString('ar-SA',{minimumFractionDigits:0,maximumFractionDigits:2})+' ر.س';}
 function moneyVal(v){return Math.round(Number(v||0)*100)/100;}
 function toast(m){const t=document.getElementById('toast');document.getElementById('toastText').textContent=m;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2600);}
-function monthsDue(){
+/* دورة الرسوم: تصدر يوم 23 وتنتهي يوم 22 من الشهر التالي، ومفتاح الدورة شهر بدايتها */ function cycleKeyOf(y,m,d){if(d<23){m--;if(m<1){m=12;y--;}}return y+'-'+String(m).padStart(2,'0');} function currentCycleKey(){const n=new Date();return cycleKeyOf(n.getFullYear(),n.getMonth()+1,n.getDate());} function paymentCycleKey(ds){const p=String(ds||'').split('-');if(p.length<3||!p[0]||!p[1]||!p[2])return '';return cycleKeyOf(Number(p[0]),Number(p[1]),Number(p[2]));} function monthsDue(){
  const s=data.settings.startMonth; if(!s) return 0;
  const [y,m]=s.split('-').map(Number); const now=new Date();
- return Math.max(0,(now.getFullYear()-y)*12+(now.getMonth()+1-m)+1);
+ const [cy,cm]=currentCycleKey().split('-').map(Number);return Math.max(0,(cy-y)*12+(cm-m)+1);
 }
 function aptPaid(n){return Object.values(data.payments||{}).filter(p=>Number(p.apt)===n).reduce((a,p)=>a+Number(p.amount||0),0);}
 function aptFee(n){const f=(data.settings.fees||{})[n];return f!==undefined&&f!==''?Number(f):Number(data.settings.fee||0);}
@@ -269,10 +269,10 @@ function aptCalc(n){
  if(!s||!fee) return {remaining:0,surplus:aptPaid(n)};
  const [sy,sm]=s.split('-').map(Number); const now=new Date();
  const dueKeys=[]; let y=sy,m=sm;
- while(y<now.getFullYear()||(y===now.getFullYear()&&m<=now.getMonth()+1)){dueKeys.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++;}}
+ const [ey,em]=currentCycleKey().split('-').map(Number);while(y<ey||(y===ey&&m<=em)){dueKeys.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++;}}
  const paidByMonth={};
  Object.values(data.payments||{}).filter(p=>Number(p.apt)===n).forEach(p=>{
-   let k=(p.date||'').slice(0,7); if(!k||k<dueKeys[0]) k=dueKeys[0];
+   let k=paymentCycleKey(p.date); if(!k||k<dueKeys[0]) k=dueKeys[0];
    paidByMonth[k]=(paidByMonth[k]||0)+Number(p.amount||0);
  });
  // الفائض منفصل ولا يخصم من شهر لاحق، لكن الدفعة المتأخرة تسدد أقدم شهر متبقٍ أولًا
@@ -670,7 +670,7 @@ function printReport(){ if(!requireAdmin())return;
  const monthNames=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
  const startParts=(data.settings.startMonth||'').split('-').map(Number);
  const dueMonths=[];
- if(startParts.length===2){let y=startParts[0],m=startParts[1]-1;const now=new Date();while(y<now.getFullYear()||(y===now.getFullYear()&&m<=now.getMonth())){dueMonths.push(monthNames[m]+' '+y);m++;if(m>11){m=0;y++;}}}
+ if(startParts.length===2){let y=startParts[0],m=startParts[1]-1;const now=new Date();const [ey,em]=currentCycleKey().split('-').map(Number);while(y<ey||(y===ey&&m<=em-1)){dueMonths.push('دورة 23 '+monthNames[m]+' '+y);m++;if(m>11){m=0;y++;}}}
  const bd=budgetData(budgetMonth);
  const [by,bm]=budgetMonth.split('-').map(Number);
  const budgetMonthLabel=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][bm-1]+' '+by;
@@ -684,7 +684,7 @@ function printReport(){ if(!requireAdmin())return;
  <h1>تقرير مالية عمارة رقم 11</h1><p style="text-align:center">تاريخ التقرير: ${new Date().toLocaleDateString('ar-SA')}</p>
  <div class="sum"><div>رصيد العمارة: ${fmt(buildingBalance())}</div><div>إجمالي المحصّل: ${fmt(totalPayments())}</div><div>إجمالي المصروفات: ${fmt(totalExpenses())}</div><div>المطلوب تحصيله: ${fmt(COLLECT_TARGET)}</div><div>لم يتم تحصيله: ${fmt(uncollected())}</div></div>
  <h2>حالة الشقق</h2><table><tr><th>الشقة</th><th>الرسوم الشهرية</th><th>المدفوع</th><th>المتبقي عليه</th></tr>${rows(aptRows)}</table>
- <h2>تفصيل المستحق بالأشهر</h2><table><tr><th>الشقة</th><th>الأشهر المستحقة</th><th>إجمالي المستحق</th><th>المتبقي عليه</th></tr>${rows(detailRows)}</table>
+ <h2>تفصيل المستحق بالدورات</h2><table><tr><th>الشقة</th><th>الدورات المستحقة</th><th>إجمالي المستحق</th><th>المتبقي عليه</th></tr>${rows(detailRows)}</table>
  <h2>متابعة المصروفات الشهرية — ${budgetMonthLabel}</h2><table><tr><th>البند</th><th>الرسوم</th><th>المستهلك</th></tr>${rows(budgetRows)}</table>
  <h2>المصروفات</h2><table><tr><th>التاريخ</th><th>البند</th><th>الملاحظة</th><th>المبلغ</th><th>الفاتورة</th></tr>${rows(exps.map(([,e])=>[e.date||'',e.category,e.note||'',fmt(e.amount),e.photo?'<img src="'+e.photo+'">':'—']))}</table>
  <h2>دفعات الملاك</h2><table><tr><th>التاريخ</th><th>الشقة</th><th>الملاحظة</th><th>المبلغ</th><th>الإيصال</th></tr>${rows(pays.map(([,x])=>[x.date||'',aptLabel(x.apt),x.note||'',fmt(x.amount),x.photo?'<img src="'+x.photo+'">':'—']))}</table>
