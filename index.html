@@ -292,7 +292,7 @@ function aptRemaining(n){return aptCalc(n).remaining;}
 function totalPayments(){return Object.values(data.payments||{}).reduce((a,p)=>a+Number(p.amount||0),0);}
 function totalExpenses(){return Object.values(data.expenses||{}).reduce((a,e)=>a+Number(e.amount||0),0);}
 function buildingBalance(){return Number(data.settings.opening||0)+totalPayments()-totalExpenses();}
-function uncollected(){return Math.max(0,COLLECT_TARGET-totalPayments());}
+function uncollected(){const cur=currentCycleKey();let total=0;for(let n=1;n<=10;n++){const c=aptCalc(n);total+=Math.max(0,(c.remainingByMonth&&c.remainingByMonth[cur])||0);}return Math.round(total*100)/100;} // مجموع المتبقي الفعلي لكل شقة في الدورة الحالية؛ فائض أي شقة منفصل ولا يخصم من متبقي غيرها
 const FLOOR_LABELS={1:'الدور الأول',2:'الدور الأول',3:'الدور الثاني',4:'الدور الثاني',5:'الدور الثالث',6:'الدور الثالث',7:'الدور الرابع',8:'الدور الرابع',9:'الملحق',10:'الملحق'};
 function aptFloorLabel(n){return (FLOOR_LABELS[n]||'')+' - شقة رقم '+n;}
 function aptLabel(n){const nm=(data.names||{})[n];return aptFloorLabel(n)+(nm?' — '+nm:'');}
